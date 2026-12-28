@@ -156,6 +156,11 @@ function fakeWriteSupabase(profile = {
         return { data: { user: { id: "staff-1" } }, error: null };
       }
     },
+    channel() {
+      const ch = { on() { return ch; }, subscribe() { return ch; } };
+      return ch;
+    },
+    async removeChannel() {},
     from(table) {
       if (table === "perfiles") {
         const q = {
