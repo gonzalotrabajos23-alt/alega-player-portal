@@ -105,7 +105,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude.
 
 ## Enviar una hoja y consultar su ejecución
 
