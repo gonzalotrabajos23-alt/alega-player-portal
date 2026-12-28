@@ -53,11 +53,13 @@ const registros = await sync.obtenerRegistros();
 
 Las funciones devuelven los registros originales de Supabase, sin transformar ni sobrescribir la prescripción. `escucharCambios({onChange})` permite suscribirse a cambios de `tareas` y `registros`; requiere que ambas tablas estén en `supabase_realtime` y que el usuario autenticado tenga acceso de lectura según RLS.
 
-## Estado
+## Estado de integración
 
-- Adaptador aislado; no desplegado.
-- No modifica el esquema ni las políticas RLS.
-- Pendiente: integrarlo en el HTML real del Ordenador Central y probar con una tarea de prueba autorizada.
+- Adaptadores y pruebas en la rama `integracion-ordenador-central`; no desplegados en el portal de jugadores.
+- La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
+- `authenticated` tiene SELECT/INSERT/UPDATE en `docs`; DELETE continúa denegado. Las policies de escritura exigen `private.es_staff()`.
+- Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
+- Pendiente: integrar el adaptador en el HTML del Ordenador Central, validar el arranque de sesión y contrastar `write(pid,data)` con su implementación original antes de activar la sincronización de producción.
 
 
 ## Pruebas locales
