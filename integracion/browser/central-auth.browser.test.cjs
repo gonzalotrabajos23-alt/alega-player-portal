@@ -153,5 +153,30 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(tasks[0].nombre,"Fuerza test");
  assert.equal(tasks[0].ejercicios[0].ejercicio,"Sentadilla");
  assert.equal(tasks[0].ejercicios[0].series[0].kg,"80");
+
  assert.deepEqual(errors,[]);
+
+ // Una cuenta autenticada que no sea preparador no debe acceder al ordenador central.
+ const deniedPage=await browser.newPage();
+ deniedPage.on("pageerror",e=>errors.push(e.message));
+ await deniedPage.route("https://cdn.jsdelivr.net/**",route=>route.fulfill({
+  status:200,contentType:"application/javascript",body:mockSupabase.replace('rol:"preparador"','rol:"jugador"')
+ }));
+ await deniedPage.goto("http://127.0.0.1:"+server.address().port+"/integracion/cargar-ordenador-central.html");
+ await deniedPage.locator("#htmlFile").setInputFiles({name:"central-auth-denied.html",mimeType:"text/html",buffer:Buffer.from(fixture)});
+ await deniedPage.getByRole("button",{name:"Cargar ordenador central"}).click();
+ const deniedFrame=deniedPage.frameLocator("#app");
+ await deniedFrame.locator("#alega-central-auth").waitFor();
+ await deniedFrame.locator('input[name="usuario"]').fill("jugador");
+ await deniedFrame.locator('input[name="password"]').fill("password-de-prueba");
+ await deniedFrame.locator("#alega-central-auth form").evaluate(form=>form.requestSubmit());
+ await deniedFrame.getByText("La cuenta no tiene permisos de preparador o requiere completar una operación.").waitFor();
+ const denied=await deniedPage.locator("#app").evaluate(f=>({
+  authenticated:f.contentWindow.AlegaCentralAuthInstance.autenticado,
+  writes:f.contentWindow.__writes
+ }));
+ assert.equal(denied.authenticated,false);
+ assert.equal(denied.writes.length,0);
+ assert.deepEqual(errors,[]);
+ await deniedPage.close();
 });
