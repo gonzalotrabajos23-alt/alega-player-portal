@@ -14,7 +14,7 @@ const files = {
   "/integracion/central-player-bridge.js": "central-player-bridge.js",
   "/integracion/central-auth.js": "central-auth.js"
 };
-const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><body><main>Prueba de autenticación</main><script>(async()=>{try{const db=await window.claude.use("db");await db.put("hojas/browser-auth-test",{name:"Guardado de prueba",rows:[]},"Guardado.");window.fixtureWriteDone=true;}catch(e){window.fixtureWriteError=e.message;}})();</script></body></html>';
+const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><body><main>Prueba de autenticación</main><script>(async()=>{try{const db=await window.claude.use("db");await db.doc("hojas/browser-auth-test").set({name:"Guardado de prueba",rows:[]});window.fixtureWriteDone=true;}catch(e){window.fixtureWriteError=e.message;}})();</script></body></html>';
 
 const mockSupabase = `
 window.__writes=[];
