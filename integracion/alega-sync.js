@@ -108,12 +108,35 @@
 
       const { data, error: verificacionError } = await sb
         .from("tareas")
-        .select("jugador_id")
+        .select("jugador_id,tipo,nombre,fecha,ejercicios,observaciones")
         .eq("solicitud_id", solicitud_id);
       if (verificacionError) error("Envío realizado, pero no se pudo verificar. Reintenta con el mismo solicitud_id.");
-      const confirmados = (data || []).map(x => x.jugador_id).sort();
+      const filasConfirmadas = data || [];
+      const confirmados = filasConfirmadas.map(x => x.jugador_id).sort();
       if (confirmados.length !== ids.length || ids.some((id, i) => id !== confirmados[i])) {
         error("La asignación no está completa. Reintenta con el mismo solicitud_id.");
+      }
+      // Un solicitud_id solo puede representar un envío inmutable. Si se reutiliza
+      // por error con otra plantilla/fecha/destinatarios, no dar por buena una
+      // asignación anterior que el upsert ignoreDuplicates habría dejado intacta.
+      const estable = value => {
+        if (Array.isArray(value)) return "[" + value.map(estable).join(",") + "]";
+        if (value && typeof value === "object") {
+          return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + estable(value[k])).join(",") + "}";
+        }
+        return JSON.stringify(value);
+      };
+      const esperado = {
+        tipo, nombre: nombre.trim(), fecha, ejercicios, observaciones
+      };
+      if (filasConfirmadas.some(row =>
+        row.tipo !== esperado.tipo ||
+        row.nombre !== esperado.nombre ||
+        row.fecha !== esperado.fecha ||
+        (row.observaciones || "") !== esperado.observaciones ||
+        estable(row.ejercicios) !== estable(esperado.ejercicios)
+      )) {
+        error("El solicitud_id ya existe con otra sesión. No se ha confirmado esta asignación.");
       }
       return { solicitud_id, jugadores: confirmados, confirmada: true };
     }
