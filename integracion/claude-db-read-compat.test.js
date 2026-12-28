@@ -64,6 +64,7 @@ test("lee una colección y devuelve documentos estilo Firestore", async () => {
 
   assert.equal(snap.size, 2);
   assert.equal(snap.empty, false);
+  assert.equal(snap.metadata.fromCache, false);
   assert.deepEqual(snap.docs.map(d => d.id), ["p1", "p2"]);
   assert.equal(snap.docs[0].data().nom, "Jugador 1");
   assert.equal(snap.docs[0].exists, true);
@@ -257,6 +258,19 @@ test("doc(id).set, get y update conservan el estilo de referencias Firestore", a
   assert.equal(actualizado.data().nom, "Jugador");
   assert.equal(actualizado.data().dor, 10);
   assert.equal(sb.writes.length, 2);
+});
+
+test("doc(id).set sustituye el documento completo si no se solicita merge", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("jugadores").doc("j-replace");
+
+  await ref.set({ nom: "Jugador", foto: "data:image/png;base64,abc", dor: 8 });
+  await ref.set({ nom: "Jugador actualizado", dor: 8 });
+
+  const doc = await ref.get();
+  assert.equal(doc.data().nom, "Jugador actualizado");
+  assert.equal(doc.data().foto, undefined);
 });
 
 test("doc(id).set con merge conserva los campos no enviados", async () => {
