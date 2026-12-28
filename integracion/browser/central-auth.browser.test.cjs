@@ -101,6 +101,10 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  });
  const jsonDownload=await jsonDownloadPromise;
  assert.equal(jsonDownload.suggestedFilename(),"copia-central-test.json");
+ const jsonStream=await jsonDownload.createReadStream();
+ let jsonContent="";
+ for await (const chunk of jsonStream) jsonContent+=chunk.toString("utf8");
+ assert.equal(jsonContent,'{"ok":true}');
  const pdfDownloadPromise=page.waitForEvent("download");
  await page.locator("#app").evaluate(async f=>{
   const downloads=await f.contentWindow.claude.use("downloads");
@@ -108,6 +112,10 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  });
  const pdfDownload=await pdfDownloadPromise;
  assert.equal(pdfDownload.suggestedFilename(),"plan-central-test.pdf");
+ const pdfStream=await pdfDownload.createReadStream();
+ let pdfContent="";
+ for await (const chunk of pdfStream) pdfContent+=chunk.toString("utf8");
+ assert.equal(pdfContent,"%PDF-test");
  const mcpError=await page.locator("#app").evaluate(async f=>{
   try { const mcp=await f.contentWindow.claude.use("mcp"); await mcp.callTool("Google Sheets","get_values",{}); return ""; }
   catch(error) { return error.message; }
