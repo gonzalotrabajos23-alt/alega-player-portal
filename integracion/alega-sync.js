@@ -1,0 +1,122 @@
+/* AlegaSync — adaptador inicial para el Ordenador Central.
+ * Se carga después de supabase-js y se inicializa con el cliente autenticado:
+ * const sync = window.AlegaSync.crear(sb);
+ *
+ * No contiene claves ni credenciales. RLS de Supabase sigue siendo la autoridad.
+ * Este módulo se incorpora primero en una rama de pruebas; no está conectado aún
+ * al Artifact del Ordenador Central.
+ */
+(() => {
+  "use strict";
+
+  const error = (message) => { throw new Error(message); };
+  const uuid = () => {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    error("Este navegador no permite generar identificadores seguros.");
+  };
+
+  function crear(sb) {
+    if (!sb?.auth || !sb?.from) error("Se necesita un cliente Supabase autenticado.");
+
+    async function comprobarConexion() {
+      const { data: { user }, error: authError } = await sb.auth.getUser();
+      if (authError || !user) error("Inicia sesión para conectar el Ordenador Central.");
+      const { data: perfil, error: perfilError } = await sb
+        .from("perfiles")
+        .select("rol,activo,debe_cambiar_password,recovery_required,op_id")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (perfilError) error("No se pudo verificar el perfil.");
+      if (!perfil || perfil.rol !== "preparador" || !perfil.activo ||
+          perfil.debe_cambiar_password || perfil.recovery_required || perfil.op_id) {
+        error("La cuenta no tiene permisos de preparador.");
+      }
+      return { conectado: true, rol: perfil.rol };
+    }
+
+    async function enviarTarea({
+      jugadores, nombre, fecha, ejercicios, tipo = "Fuerza",
+      observaciones = "", solicitud_id = uuid()
+    }) {
+      await comprobarConexion();
+      if (!Array.isArray(jugadores) || jugadores.length === 0) error("Selecciona al menos un jugador.");
+      if (!nombre?.trim()) error("La sesión necesita un nombre.");
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
+      if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(solicitud_id)) {
+        error("El identificador de envío debe ser un UUID válido.");
+      }
+
+      const ids = [...new Set(jugadores.map(String))].sort();
+      if (ids.length !== jugadores.length || ids.some(id => !id.trim())) {
+        error("Hay jugadores duplicados o identificadores vacíos.");
+      }
+      const filas = ids.map(jugador_id => ({
+        solicitud_id, jugador_id, tipo, nombre: nombre.trim(), fecha,
+        ejercicios, observaciones
+      }));
+
+      const { error: envioError } = await sb
+        .from("tareas")
+        .upsert(filas, {
+          onConflict: "solicitud_id,jugador_id",
+          ignoreDuplicates: true
+        });
+      if (envioError) error("No se pudo enviar la sesión: " + envioError.message);
+
+      const { data, error: verificacionError } = await sb
+        .from("tareas")
+        .select("jugador_id")
+        .eq("solicitud_id", solicitud_id);
+      if (verificacionError) error("Envío realizado, pero no se pudo verificar. Reintenta con el mismo solicitud_id.");
+      const confirmados = (data || []).map(x => x.jugador_id).sort();
+      if (confirmados.length !== ids.length || ids.some((id, i) => id !== confirmados[i])) {
+        error("La asignación no está completa. Reintenta con el mismo solicitud_id.");
+      }
+      return { solicitud_id, jugadores: confirmados, confirmada: true };
+    }
+
+    async function obtenerTareas({ jugador_id, desde, hasta, incluirCanceladas = true } = {}) {
+      await comprobarConexion();
+      let q = sb.from("tareas").select("*").order("fecha", { ascending: false });
+      if (jugador_id) q = q.eq("jugador_id", jugador_id);
+      if (desde) q = q.gte("fecha", desde);
+      if (hasta) q = q.lte("fecha", hasta);
+      if (!incluirCanceladas) q = q.eq("cancelada", false);
+      const { data, error: qError } = await q;
+      if (qError) error("No se pudieron consultar las tareas: " + qError.message);
+      return data || [];
+    }
+
+    async function obtenerRegistros({ jugador_id, tarea_id } = {}) {
+      await comprobarConexion();
+      let q = sb.from("registros").select("*").order("updated_at", { ascending: false });
+      if (jugador_id) q = q.eq("jugador_id", jugador_id);
+      if (tarea_id) q = q.eq("tarea_id", tarea_id);
+      const { data, error: qError } = await q;
+      if (qError) error("No se pudieron consultar los registros: " + qError.message);
+      return data || [];
+    }
+
+    async function cancelarTarea(tarea_id) {
+      await comprobarConexion();
+      if (!tarea_id) error("Falta el identificador de la tarea.");
+      const { data, error: qError } = await sb
+        .from("tareas")
+        .update({ cancelada: true })
+        .eq("id", tarea_id)
+        .eq("cancelada", false)
+        .select("id,jugador_id,nombre,fecha,cancelada")
+        .maybeSingle();
+      if (qError) error("No se pudo cancelar la tarea: " + qError.message);
+      if (!data) error("No se encontró una tarea activa o no tienes permiso para modificarla.");
+      return data;
+    }
+
+    return Object.freeze({
+      comprobarConexion, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
+    });
+  }
+
+  window.AlegaSync = Object.freeze({ crear });
+})();
