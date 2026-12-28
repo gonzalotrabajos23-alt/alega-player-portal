@@ -51,7 +51,7 @@ const tareas = await sync.obtenerTareas({ desde: "AAAA-MM-DD" });
 const registros = await sync.obtenerRegistros();
 ```
 
-Las funciones devuelven los registros originales de Supabase, sin transformar ni sobrescribir la prescripción.
+Las funciones devuelven los registros originales de Supabase, sin transformar ni sobrescribir la prescripción. `escucharCambios({onChange})` permite suscribirse a cambios de `tareas` y `registros`; requiere que ambas tablas estén en `supabase_realtime` y que el usuario autenticado tenga acceso de lectura según RLS.
 
 ## Estado
 
