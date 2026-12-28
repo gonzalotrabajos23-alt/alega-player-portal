@@ -105,14 +105,24 @@ async function panel(){
  const nombre=id=>f.data.find(x=>x.id===id)?.nom||id,S=$("plan"),Q=$("quien"),R=$("reg");S.textContent=Q.textContent=R.textContent="";
  docs.data.forEach((x,i)=>{const o=el("option",(x.coleccion==="modelos"?"Modelo: ":"Hoja de "+nombre(x.data.pid)+": ")+(x.data.name||x.data.f||x.id),S);o.value=i});
  f.data.forEach(j=>{const l=el("label",j.nom+" ",Q),c=el("input","",l);c.type="checkbox";c.value=j.id});
- $("asignar").onclick=async()=>{const x=docs.data[S.value],ids=[...Q.querySelectorAll("input:checked")].map(c=>c.value),fecha=$("fecha").value;
+ $("asignar").onclick=async()=>{const x=docs.data[S.value],ids=[...Q.querySelectorAll("input:checked")].map(c=>c.value).sort(),fecha=$("fecha").value;
   if(!x||!ids.length||!fecha)return say("Elige entrenamiento, fecha y jugadores.");
   const ejercicios=plano(x.data.rows);if(!ejercicios.length)return say("Ese entrenamiento no tiene ejercicios.");
   const boton=$("asignar");if(boton.disabled)return;boton.disabled=true;
-  try{const q=await sb.from("tareas").insert(ids.map(jugador_id=>({jugador_id,tipo:"Fuerza",nombre:x.data.name||"Sesión de fuerza",fecha,ejercicios})));
-   if(q.error){await panel();return say("No se ha podido confirmar la asignación. Actualiza la lista y comprueba si se ha guardado antes de volver a asignar.")}
+  const huella=JSON.stringify({plantilla:x.id,jugadores:ids,fecha,ejercicios});
+  let pendientes={};try{pendientes=JSON.parse(sessionStorage.getItem("alega_asignaciones_pendientes")||"{}")}catch{}
+  const solicitud_id=pendientes[huella]||(pendientes[huella]=crypto.randomUUID());
+  try{sessionStorage.setItem("alega_asignaciones_pendientes",JSON.stringify(pendientes));
+   const filas=ids.map(jugador_id=>({solicitud_id,jugador_id,tipo:"Fuerza",nombre:x.data.name||"Sesión de fuerza",fecha,ejercicios}));
+   const q=await sb.from("tareas").upsert(filas,{onConflict:"solicitud_id,jugador_id",ignoreDuplicates:true});
+   const ver=await sb.from("tareas").select("jugador_id").eq("solicitud_id",solicitud_id);
+   const confirmados=(ver.data||[]).map(v=>v.jugador_id).sort();
+   if(ver.error||confirmados.length!==ids.length||ids.some((id,i)=>id!==confirmados[i])){
+    await panel();return say("No se ha podido verificar toda la asignación. Puedes actualizar y reintentar sin duplicarla.");
+   }
+   delete pendientes[huella];sessionStorage.setItem("alega_asignaciones_pendientes",JSON.stringify(pendientes));
    await panel();say("Asignado a "+ids.length+" jugadores.");
-  }catch(e){try{await panel()}catch{}say("No se ha podido confirmar la asignación. Actualiza la lista y comprueba si se ha guardado antes de volver a asignar.")}
+  }catch(e){try{await panel()}catch{}say("Resultado incierto. Puedes reintentar la misma asignación: el sistema evitará duplicarla.")}
   finally{boton.disabled=false}};
  t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
   if(g&&!g.plan){el("p","Registro anterior sin prescripción guardada.",d);(g.series||[]).forEach(x=>el("div",(x.ejercicio||"Ejercicio")+" S"+x.serie+": "+(x.realizado===false?"no hecha: "+x.motivo:previsto(x)),d))}
