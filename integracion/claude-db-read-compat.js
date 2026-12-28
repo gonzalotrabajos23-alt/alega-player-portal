@@ -90,9 +90,11 @@
       if (!guardado) throw new Error("No se pudo confirmar el guardado de " + path + ".");
       notificarEscrituraLocal(coleccion);
       // Señal síncrona de una escritura ya confirmada en Supabase.
-      window.dispatchEvent(new CustomEvent("alega:document-written", {
-        detail: { coleccion, id, data: clone(copia) }
-      }));
+      if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+        window.dispatchEvent(new CustomEvent("alega:document-written", {
+          detail: { coleccion, id, data: clone(copia) }
+        }));
+      }
       if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
       return guardado;
     }
