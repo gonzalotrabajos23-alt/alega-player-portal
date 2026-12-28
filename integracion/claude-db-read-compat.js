@@ -14,6 +14,11 @@
     const permitidas = new Set(opciones.colecciones || [
       "jugadores", "ejercicios", "hojas", "modelos", "cal", "pista"
     ]);
+    const listenersLocales = new Map();
+
+    function notificarEscrituraLocal(nombre) {
+      for (const notificar of listenersLocales.get(nombre) || []) void notificar();
+    }
 
     function validarColeccion(nombre) {
       if (!permitidas.has(nombre)) throw new Error("Colección no habilitada: " + nombre);
@@ -45,6 +50,7 @@
         .eq("coleccion", nombre)
         .eq("id", id);
       if (deleteError) throw new Error("No se pudo eliminar " + nombre + "/" + id + ": " + deleteError.message);
+      notificarEscrituraLocal(nombre);
       if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
       return { coleccion: nombre, id, deleted: true };
     }
@@ -82,6 +88,7 @@
         .maybeSingle();
       if (saveError) throw new Error("No se pudo guardar " + path + ": " + saveError.message);
       if (!guardado) throw new Error("No se pudo confirmar el guardado de " + path + ".");
+      notificarEscrituraLocal(coleccion);
       if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
       return guardado;
     }
@@ -106,6 +113,7 @@
         docs,
         size: docs.length,
         empty: docs.length === 0,
+        metadata: Object.freeze({ fromCache: false }),
         forEach(fn) { docs.forEach(fn); }
       });
     }
@@ -224,6 +232,9 @@
               }
             };
 
+            if (!listenersLocales.has(nombre)) listenersLocales.set(nombre, new Set());
+            listenersLocales.get(nombre).add(notificar);
+
             const channel = sb.channel("alega-docs-" + nombre + "-" + Math.random().toString(36).slice(2));
             channel
               .on("postgres_changes", {
@@ -242,6 +253,8 @@
 
             return () => {
               activo = false;
+              listenersLocales.get(nombre)?.delete(notificar);
+              if (listenersLocales.get(nombre)?.size === 0) listenersLocales.delete(nombre);
               void sb.removeChannel(channel);
             };
           }
