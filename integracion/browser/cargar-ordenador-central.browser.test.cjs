@@ -13,7 +13,7 @@ const stubs = {
   "/integracion/claude-db-read-compat.js": 'window.loadOrder=(window.loadOrder||[]).concat("compat");',
   "/integracion/alega-sync.js": 'window.loadOrder=(window.loadOrder||[]).concat("sync");',
   "/integracion/central-player-bridge.js": 'window.loadOrder=(window.loadOrder||[]).concat("bridge");',
-  "/integracion/central-auth.js": 'window.loadOrder=(window.loadOrder||[]).concat("auth");window.AlegaCentralAuth={iniciar:function(c){window.centralConfig=c;return {}}};'
+  "/integracion/central-auth.js": 'window.loadOrder=(window.loadOrder||[]).concat("auth");window.AlegaCentralAuth={iniciar:function(c){window.centralConfig=c;return {}}};',
   "/integracion/central-assignment-hook.js": 'window.loadOrder=(window.loadOrder||[]).concat("assignment-hook");'
 };
 
