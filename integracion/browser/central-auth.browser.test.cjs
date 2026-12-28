@@ -18,6 +18,7 @@ const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><b
 
 const mockSupabase = `
 window.__writes=[];
+window.__taskRows=[];
 window.supabase={createClient:function(){
  const user={id:"staff-browser-test"};
  const profile={rol:"preparador",activo:true,debe_cambiar_password:false,recovery_required:false,op_id:null};
@@ -34,13 +35,13 @@ window.supabase={createClient:function(){
     select(){return q;},
     eq(k,v){filters[k]=v;return q;},
     order(){return q;},
-    upsert(value){row=value;mode="write";window.__writes.push(value);return q;},
+    upsert(value){row=value;mode="write";if(table==="docs")window.__writes.push(value);if(table==="tareas")window.__taskRows.push(...(Array.isArray(value)?value:[value]));return q;},
     async maybeSingle(){
      if(table==="perfiles")return {data:profile,error:null};
      if(table==="docs"&&mode==="write")return {data:{coleccion:row.coleccion,id:row.id,updated_at:row.updated_at},error:null};
      return {data:null,error:null};
     },
-    then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);},
+    then(resolve,reject){const data=table==="tareas"?window.__taskRows.filter(x=>!filters.solicitud_id||x.solicitud_id===filters.solicitud_id):[];return Promise.resolve({data,error:null}).then(resolve,reject);},
     delete(){mode="delete";return q;}
    };
    return q;
@@ -91,5 +92,23 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(result.writes.length,1);
  assert.equal(result.writes[0].coleccion,"hojas");
  assert.equal(result.writes[0].id,"browser-auth-test");
+ const sent=await page.locator("#app").evaluate(async f=>{
+  return await f.contentWindow.alegaCentralBridge.enviarHoja({
+   hoja:{id:"hoja-browser",name:"Fuerza test",rows:[
+    {b:"Coadyuvante"},
+    {e:"Sentadilla",o:"Control",s:[{v:["8","2","80","","","90",""]}]}
+   ]},
+   jugadores:["jugador-prueba"],
+   fecha:"2026-12-29",
+   tipo:"Fuerza"
+  });
+ });
+ assert.equal(sent.confirmada,true);
+ assert.deepEqual(sent.jugadores,["jugador-prueba"]);
+ const tasks=await page.locator("#app").evaluate(f=>f.contentWindow.__taskRows);
+ assert.equal(tasks.length,1);
+ assert.equal(tasks[0].nombre,"Fuerza test");
+ assert.equal(tasks[0].ejercicios[0].ejercicio,"Sentadilla");
+ assert.equal(tasks[0].ejercicios[0].series[0].kg,"80");
  assert.deepEqual(errors,[]);
 });
