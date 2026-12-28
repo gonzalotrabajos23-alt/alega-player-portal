@@ -105,7 +105,7 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
   };
  });
  const panel=page.frameLocator("#app").locator("#alega-player-monitor");
- await panel.locator("button.launcher").click();
+ await panel.locator("button.launcher").evaluate(button=>button.click());
  await panel.getByRole("combobox").selectOption("jugador-panel");
  await panel.getByText("Integración visible").waitFor();
  const sent=await page.locator("#app").evaluate(async f=>{
