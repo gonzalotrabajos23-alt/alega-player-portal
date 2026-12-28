@@ -105,6 +105,33 @@
       return { solicitud_id, jugadores: confirmados, confirmada: true };
     }
 
+    async function obtenerJugadores() {
+      await comprobarConexion();
+      const { data, error: qError } = await sb
+        .from("docs")
+        .select("id,data")
+        .eq("coleccion", "jugadores");
+      if (qError) error("No se pudieron consultar las fichas: " + qError.message);
+      return (data || []).map(x => ({
+        id: x.id,
+        nombre: x.data?.nom || x.id,
+        dorsal: x.data?.dor ?? null,
+        posicion: x.data?.pos ?? null,
+        activo: true
+      })).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+    }
+
+    async function obtenerPlantillas({ coleccion = "hojas" } = {}) {
+      await comprobarConexion();
+      if (!["hojas", "modelos"].includes(coleccion)) error("Colección de plantillas no válida.");
+      const { data, error: qError } = await sb
+        .from("docs")
+        .select("id,data")
+        .eq("coleccion", coleccion);
+      if (qError) error("No se pudieron consultar las plantillas: " + qError.message);
+      return data || [];
+    }
+
     async function obtenerTareas({ jugador_id, desde, hasta, incluirCanceladas = true } = {}) {
       await comprobarConexion();
       let q = sb.from("tareas").select("*").order("fecha", { ascending: false });
@@ -143,7 +170,7 @@
     }
 
     return Object.freeze({
-      comprobarConexion, convertirFilas, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
+      comprobarConexion, obtenerJugadores, obtenerPlantillas, convertirFilas, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
     });
   }
 
