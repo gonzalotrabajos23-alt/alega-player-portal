@@ -71,6 +71,30 @@ test("admite filas antiguas con c cuando no existe s", () => {
   }]);
 });
 
+test("mantiene la conversión de series de siete posiciones usada por Alega Player", () => {
+  const resultado = sync.convertirFilas([
+    { b: "Principal" },
+    {
+      e: "Sentadilla",
+      o: "Rango completo",
+      s: [{ v: ["5", "2", "100", "3", "dato auxiliar", "120", "dato legado"] }]
+    }
+  ]);
+
+  assert.deepEqual(resultado, [{
+    bloque: "Principal",
+    ejercicio: "Sentadilla",
+    obs: "Rango completo",
+    series: [{
+      reps: "5",
+      rir: "2",
+      kg: "100",
+      segs: "3",
+      rest: "120"
+    }]
+  }]);
+});
+
 test("devuelve una lista vacía si no hay ejercicios", () => {
   assert.deepEqual(sync.convertirFilas([{ b: "Principal" }]), []);
 });
