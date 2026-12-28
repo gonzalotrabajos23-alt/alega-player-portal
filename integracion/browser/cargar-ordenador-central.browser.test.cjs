@@ -39,6 +39,7 @@ test("el cargador abre el HTML seleccionado y ejecuta el bootstrap en el iframe"
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
+  await page.route("https://cdn.jsdelivr.net/**", route => route.fulfill({ status: 200, contentType: "application/javascript", body: "window.supabase={};" }));
   await page.goto("http://127.0.0.1:" + server.address().port + "/integracion/cargar-ordenador-central.html");
   await page.locator("#htmlFile").setInputFiles({
     name: "central-fixture.html",
