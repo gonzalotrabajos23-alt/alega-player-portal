@@ -80,7 +80,8 @@
           s?.reps != null && s.reps !== "" ? s.reps+" rep" : null,
           s?.rir != null && s.rir !== "" ? "RIR "+s.rir : null,
           s?.segs != null && s.segs !== "" ? s.segs+" s" : null,
-          s?.rest != null && s.rest !== "" ? "descanso "+s.rest+" s" : null
+          s?.rest != null && s.rest !== "" ? "descanso "+s.rest+" s" : null,
+          s?.tempo != null && s.tempo !== "" ? "tempo "+s.tempo : null
         ].filter(Boolean).join(" · ");
         const resumen = ejercicios.flatMap((ejercicio,i) =>
           (Array.isArray(ejercicio.series) ? ejercicio.series : []).map((prevista,k) => {
