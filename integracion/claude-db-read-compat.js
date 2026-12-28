@@ -89,6 +89,10 @@
       if (saveError) throw new Error("No se pudo guardar " + path + ": " + saveError.message);
       if (!guardado) throw new Error("No se pudo confirmar el guardado de " + path + ".");
       notificarEscrituraLocal(coleccion);
+      // Señal síncrona de una escritura ya confirmada en Supabase.
+      window.dispatchEvent(new CustomEvent("alega:document-written", {
+        detail: { coleccion, id, data: clone(copia) }
+      }));
       if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
       return guardado;
     }
