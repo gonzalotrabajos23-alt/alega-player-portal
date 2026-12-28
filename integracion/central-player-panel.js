@@ -88,9 +88,9 @@
             const previsto = formato(prevista);
             const valores = formato(real);
             return '<div class="line"><b>'+escape(ejercicio.ejercicio || ("Ejercicio "+(i+1)))+' · serie '+(k+1)+'</b>: '+escape(estadoSerie)+
-              (previsto?"<br><span class=\\"muted\\">Previsto: "+escape(previsto)+"</span>":"")+
-              (valores?"<br><span class=\\"muted\\">Real: "+escape(valores)+"</span>":"")+
-              (real?.motivo?"<br><span class=\\"muted\\">Motivo: "+escape(real.motivo)+"</span>":"")+'</div>';
+              (previsto?"<br><span class='muted'>Previsto: "+escape(previsto)+"</span>":"")+
+              (valores?"<br><span class='muted'>Real: "+escape(valores)+"</span>":"")+
+              (real?.motivo?"<br><span class='muted'>Motivo: "+escape(real.motivo)+"</span>":"")+'</div>';
           })
         ).join("") || series.map(s => {
           const nombre = ejercicios[s.orden]?.ejercicio || ("Ejercicio " + (Number(s.orden ?? 0)+1));
