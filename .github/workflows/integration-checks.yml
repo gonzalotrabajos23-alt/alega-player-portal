@@ -26,3 +26,9 @@ jobs:
         run: for file in integracion/*.js; do node --check "$file"; done
       - name: Run integration adapter tests
         run: node --test integracion/*.test.js
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run loader browser test
+        run: node --test integracion/browser/*.browser.test.cjs
