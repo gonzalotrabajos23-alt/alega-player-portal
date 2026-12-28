@@ -329,3 +329,69 @@ test("rechaza reutilizar un solicitud_id con una sesión diferente", async () =>
     solicitud_id: requestId
   }), /ya existe con otra sesión/);
 });
+
+
+function fakePaginatedStaff() {
+  const datasets = {
+    docs: [
+      ...Array.from({ length: 1003 }, (_, i) => ({
+        id: "p" + String(i).padStart(4, "0"), coleccion: "jugadores",
+        data: { nom: "Jugador " + i }
+      })),
+      ...Array.from({ length: 1001 }, (_, i) => ({
+        id: "h" + String(i).padStart(4, "0"), coleccion: "hojas",
+        data: { name: "Hoja " + i }
+      }))
+    ],
+    tareas: Array.from({ length: 1004 }, (_, i) => ({
+      id: "t" + String(i).padStart(4, "0"), fecha: "2026-12-28",
+      jugador_id: "j1", cancelada: false
+    })),
+    registros: Array.from({ length: 1002 }, (_, i) => ({
+      tarea_id: "t" + String(i).padStart(4, "0"), jugador_id: "j1",
+      updated_at: "2026-12-28T12:00:00Z"
+    }))
+  };
+  return {
+    auth: { async getUser() { return { data: { user: { id: "staff-1" } }, error: null }; } },
+    from(table) {
+      if (table === "perfiles") {
+        const q = { select() { return q; }, eq() { return q; }, async maybeSingle() {
+          return { data: { rol: "preparador", activo: true, debe_cambiar_password: false, recovery_required: false, op_id: null }, error: null };
+        }};
+        return q;
+      }
+      const state = { filters: [], offset: 0, end: 999 };
+      const q = {
+        select() { return q; },
+        eq(key, value) { state.filters.push([key, value]); return q; },
+        gte(key, value) { state.filters.push([key, v => v >= value]); return q; },
+        lte(key, value) { state.filters.push([key, v => v <= value]); return q; },
+        order() { return q; },
+        range(from, to) { state.offset = from; state.end = to; return q; },
+        then(resolve, reject) {
+          const rows = (datasets[table] || []).filter(row => state.filters.every(([key, value]) =>
+            typeof value === "function" ? value(row[key]) : row[key] === value
+          ));
+          return Promise.resolve({ data: rows.slice(state.offset, state.end + 1), error: null }).then(resolve, reject);
+        }
+      };
+      return q;
+    }
+  };
+}
+
+test("las consultas del sincronizador recorren páginas y no truncan colecciones grandes", async () => {
+  const api = window.AlegaSync.crear(fakePaginatedStaff());
+  const jugadores = await api.obtenerJugadores();
+  const hojas = await api.obtenerPlantillas({ coleccion: "hojas" });
+  const tareas = await api.obtenerTareas({ jugador_id: "j1" });
+  const registros = await api.obtenerRegistros({ jugador_id: "j1" });
+
+  assert.equal(jugadores.length, 1003);
+  assert.equal(hojas.length, 1001);
+  assert.equal(tareas.length, 1004);
+  assert.equal(registros.length, 1002);
+  assert.equal(jugadores[0].id, "p0000");
+  assert.equal(jugadores.at(-1).id, "p1002");
+});
