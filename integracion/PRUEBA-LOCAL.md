@@ -4,7 +4,7 @@ Esta guía permite ejecutar el cargador de la rama de integración en tu propio 
 
 ## 1. Descargar la rama de integración
 
-Descarga el ZIP:
+Descarga el ZIP actualizado:
 
 https://github.com/gonzalotrabajos23-alt/alega-player-portal/archive/refs/heads/integracion-ordenador-central.zip
 
@@ -14,9 +14,9 @@ Descomprímelo en una carpeta fácil de localizar.
 
 Dentro de la carpeta descomprimida, haz doble clic en **INICIAR-PRUEBA.bat**.
 
-Se abrirá una ventana negra y el navegador debería abrir el cargador automáticamente. Deja la ventana negra abierta mientras haces la prueba.
+Se abrirá una ventana negra. Debe mostrar **«Servidor activo en http://localhost:8000»** y abrir el navegador automáticamente. Deja la ventana negra abierta mientras haces la prueba.
 
-Si Windows indica que no encuentra Python, detente y dímelo; no instales nada todavía.
+Este método utiliza Windows PowerShell; no necesita Python ni instalar programas adicionales. Si aparece otro error, envíame una captura.
 
 ## 3. Cargar tu ordenador central
 
