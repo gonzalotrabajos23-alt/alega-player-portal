@@ -108,8 +108,12 @@ async function panel(){
  $("asignar").onclick=async()=>{const x=docs.data[S.value],ids=[...Q.querySelectorAll("input:checked")].map(c=>c.value),fecha=$("fecha").value;
   if(!x||!ids.length||!fecha)return say("Elige entrenamiento, fecha y jugadores.");
   const ejercicios=plano(x.data.rows);if(!ejercicios.length)return say("Ese entrenamiento no tiene ejercicios.");
-  $("asignar").disabled=true;const q=await sb.from("tareas").insert(ids.map(jugador_id=>({jugador_id,tipo:"Fuerza",nombre:x.data.name||"Sesión de fuerza",fecha,ejercicios})));$("asignar").disabled=false;
-  if(q.error)return say("No se ha asignado. Repite.");say("Asignado a "+ids.length+" jugadores.");panel()};
+  const boton=$("asignar");if(boton.disabled)return;boton.disabled=true;
+  try{const q=await sb.from("tareas").insert(ids.map(jugador_id=>({jugador_id,tipo:"Fuerza",nombre:x.data.name||"Sesión de fuerza",fecha,ejercicios})));
+   if(q.error){await panel();return say("No se ha podido confirmar la asignación. Actualiza la lista y comprueba si se ha guardado antes de volver a asignar.")}
+   await panel();say("Asignado a "+ids.length+" jugadores.");
+  }catch(e){try{await panel()}catch{}say("No se ha podido confirmar la asignación. Actualiza la lista y comprueba si se ha guardado antes de volver a asignar.")}
+  finally{boton.disabled=false}};
  t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
   if(g&&!g.plan){el("p","Registro anterior sin prescripción guardada.",d);(g.series||[]).forEach(x=>el("div",(x.ejercicio||"Ejercicio")+" S"+x.serie+": "+(x.realizado===false?"no hecha: "+x.motivo:previsto(x)),d))}
   else (g?.plan||a.ejercicios).forEach((e,i)=>{el("b",e.ejercicio,d);e.series.forEach((s,k)=>{const x=g?.series.find(z=>z.orden===i&&z.serie===k+1);el("div","S"+(k+1)+" previsto: "+previsto(s)+" | real: "+(!x||x.realizado===null?"pendiente":x.realizado===false?"no hecha: "+x.motivo:"hecha, "+previsto(x)),d)})});
