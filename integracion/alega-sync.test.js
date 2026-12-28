@@ -153,3 +153,63 @@ test("escucharCambios solo permite tablas de operación autorizadas", async () =
     /Solo se pueden escuchar cambios/
   );
 });
+
+
+function fakeValidationStaff() {
+  let writes = 0;
+  return {
+    auth: {
+      async getUser() { return { data: { user: { id: "staff-1" } }, error: null }; }
+    },
+    from(table) {
+      if (table === "perfiles") {
+        const q = {
+          select() { return q; },
+          eq() { return q; },
+          async maybeSingle() {
+            return {
+              data: {
+                rol: "preparador",
+                activo: true,
+                debe_cambiar_password: false,
+                recovery_required: false,
+                op_id: null
+              },
+              error: null
+            };
+          }
+        };
+        return q;
+      }
+      if (table === "tareas") {
+        writes++;
+        throw new Error("No debía llegar a la escritura.");
+      }
+      throw new Error("Tabla inesperada: " + table);
+    },
+    get writes() { return writes; }
+  };
+}
+
+test("rechaza fechas imposibles antes de escribir tareas", async () => {
+  const sb = fakeValidationStaff();
+  const api = window.AlegaSync.crear(sb);
+  await assert.rejects(api.enviarTarea({
+    jugadores: ["jugador-1"],
+    nombre: "Fuerza",
+    fecha: "2026-02-30",
+    ejercicios: [{ ejercicio: "Sentadilla", series: [] }]
+  }), /fecha indicada no existe/);
+  assert.equal(sb.writes, 0);
+});
+
+test("rechaza identificadores duplicados o no textuales", async () => {
+  const api = window.AlegaSync.crear(fakeValidationStaff());
+  const base = {
+    nombre: "Fuerza",
+    fecha: "2026-12-28",
+    ejercicios: [{ ejercicio: "Sentadilla", series: [] }]
+  };
+  await assert.rejects(api.enviarTarea({ ...base, jugadores: ["j1", "j1"] }), /jugadores duplicados/);
+  await assert.rejects(api.enviarTarea({ ...base, jugadores: [null] }), /deben ser textos/);
+});
