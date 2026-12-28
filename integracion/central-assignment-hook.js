@@ -25,6 +25,7 @@
     boton.onclick = async function (event) {
       if (ejecutando) return;
       ejecutando = true;
+      let capturarHoja = null;
       try {
       const sync = window.alegaSync;
       const bridge = window.alegaCentralBridge;
@@ -42,13 +43,25 @@
         return await original.call(this, event);
       }
 
-      // Captura las escrituras confirmadas por el adaptador mientras se ejecuta
-      // el handler original, sin depender de una consulta posterior.
+      // Guardamos la línea base para que el respaldo nunca reenvíe hojas antiguas.
+      let idsPrevios;
+      try {
+        const anteriores = await sync.obtenerPlantillas({ coleccion: "hojas" });
+        idsPrevios = new Set(anteriores.map(x => String(x.id)));
+      } catch (error) {
+        const guardado = original.call(this, event);
+        if (guardado && typeof guardado.then === "function") await guardado;
+        estado.textContent = "La hoja se guardó en el ordenador central, pero no se pudo verificar la línea base para sincronizar: " + (error.message || "error");
+        return;
+      }
+
+      // Captura las escrituras confirmadas por el adaptador durante el guardado.
       const hojasGuardadas = new Map();
-      const capturarHoja = event => {
+      capturarHoja = event => {
         const d = event?.detail;
         if (d?.coleccion === "hojas" && d?.data &&
-            idsEsperados.has(String(d.data.pid || ""))) {
+            idsEsperados.has(String(d.data.pid || "")) &&
+            !idsPrevios.has(String(d.id))) {
           hojasGuardadas.set(String(d.id), { id: String(d.id), data: d.data });
         }
       };
@@ -71,8 +84,8 @@
           estado.textContent = "Guardado confirmado; comprobando las hojas nuevas…";
           const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
           nuevas = despues.filter(x =>
-            idsEsperados.has(String(x?.data?.pid || "")) &&
-            !hojasGuardadas.has(String(x.id))
+            !idsPrevios.has(String(x.id)) &&
+            idsEsperados.has(String(x?.data?.pid || ""))
           );
         }
         const pidsEncontrados = new Set(nuevas.map(x => String(x?.data?.pid || "")));
