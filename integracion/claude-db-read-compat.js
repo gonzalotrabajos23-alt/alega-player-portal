@@ -171,11 +171,27 @@
         const api = {
           doc(id) { return referenciaDocumento(nombre, id); },
           async get() {
-            let q = sb.from(tabla).select("id,data").eq("coleccion", nombre).order("id");
-            if (Number.isInteger(maximo) && maximo >= 0) q = q.limit(maximo);
-            const { data, error } = await q;
-            if (error) throw new Error("Error leyendo " + nombre + ": " + error.message);
-            return snapshot(data || []);
+            const crearQuery = () => sb.from(tabla)
+              .select("id,data")
+              .eq("coleccion", nombre)
+              .order("id");
+            if (Number.isInteger(maximo) && maximo >= 0) {
+              const { data, error } = await crearQuery().limit(maximo);
+              if (error) throw new Error("Error leyendo " + nombre + ": " + error.message);
+              return snapshot(data || []);
+            }
+            // PostgREST limita por defecto cada respuesta (normalmente 1.000 filas).
+            // Firestore get() devuelve la colección completa: paginamos con orden estable.
+            const filas = [];
+            const tamanoPagina = 1000;
+            for (let desde = 0; ; desde += tamanoPagina) {
+              const { data, error } = await crearQuery().range(desde, desde + tamanoPagina - 1);
+              if (error) throw new Error("Error leyendo " + nombre + ": " + error.message);
+              const pagina = data || [];
+              filas.push(...pagina);
+              if (pagina.length < tamanoPagina) break;
+            }
+            return snapshot(filas);
           },
           limit(n) {
             if (!Number.isInteger(n) || n < 0) throw new Error("El límite debe ser un entero no negativo.");
