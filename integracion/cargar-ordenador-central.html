@@ -38,6 +38,12 @@ small{color:#9eacc5}
   const frame = document.getElementById("app");
   let selected = null;
 
+  frame.addEventListener("load", () => {
+    if (!frame.hidden && frame.srcdoc) {
+      status.textContent = "Documento abierto. Inicia sesión con tu cuenta de preparador.";
+    }
+  });
+
   input.addEventListener("change", () => {
     selected = input.files?.[0] || null;
     button.disabled = !selected;
@@ -85,7 +91,7 @@ small{color:#9eacc5}
       const preparado = insertarAntesDelCodigoOriginal(original, bootstrap);
       frame.srcdoc = preparado;
       frame.hidden = false;
-      status.textContent = "Ordenador central cargado. Inicia sesión con tu cuenta de preparador.";
+      status.textContent = "Abriendo el ordenador central…";
     } catch (error) {
       status.textContent = error.message || "No se pudo cargar el ordenador central.";
     } finally {
