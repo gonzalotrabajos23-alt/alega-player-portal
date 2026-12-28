@@ -1,0 +1,58 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const http=require("node:http");
+const fs=require("node:fs");
+const path=require("node:path");
+const {chromium}=require("playwright");
+
+const root=path.resolve(__dirname,"../..");
+const panelScript=fs.readFileSync(path.join(root,"integracion/central-player-panel.js"));
+const fixture=`<!doctype html><html><body>
+<script>
+window.currentTasks=[{
+ id:"tarea-1",fecha:"2026-12-29",nombre:"Fuerza A",cancelada:false,
+ ejercicios:[{ejercicio:"Sentadilla"}],
+ registro:{estado:"completada",series:[{orden:0,serie:1,realizado:true,kg:80,reps:8,rir:2}],
+ comentario:"Bien",molestias:"Tirantez leve",motivo:"",plan:[{ejercicio:"Sentadilla"}]}
+}];
+window.stopRealtimeCalled=false;
+window.realtimeCallback=null;
+window.alegaSync={async obtenerJugadores(){return [{id:"jugador-1",nombre:"Jugador Uno",dorsal:7}]}};
+window.alegaCentralBridge={
+ async consultar(){return window.currentTasks},
+ async escuchar(cb){window.realtimeCallback=cb;return ()=>{window.stopRealtimeCalled=true}}
+};
+</script>
+<script src="/central-player-panel.js"></script>
+</body></html>`;
+
+test("el panel central muestra registros y se actualiza por Realtime en solo lectura",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ const frame=page.locator("#alega-player-monitor");
+ await frame.locator("button.launcher").click();
+ await frame.getByRole("combobox").selectOption("jugador-1");
+ await frame.getByText("Completada").waitFor();
+ let visible=await frame.innerText(".content");
+ assert.match(visible,/Sentadilla/);
+ assert.match(visible,/80 kg/);
+ assert.match(visible,/8 rep/);
+ assert.match(visible,/RIR 2/);
+ assert.match(visible,/Tirantez leve/);
+ await page.evaluate(()=>{
+  window.currentTasks[0].registro.comentario="Actualizado por Realtime";
+  window.realtimeCallback({tabla:"registros",payload:{}});
+ });
+ await frame.getByText("Actualizado por Realtime").waitFor();
+ await frame.locator("button.launcher").click();
+ assert.equal(await page.evaluate(()=>window.stopRealtimeCalled),true);
+});
