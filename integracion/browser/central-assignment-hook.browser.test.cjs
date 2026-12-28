@@ -17,6 +17,7 @@ const fixture = `<!doctype html><html><head></head><body>
 <script>
 window.savedSheets=[];
 window.sentTasks=[];
+window.originalCalls=0;
 window.alegaSync={
  async obtenerPlantillas(){
   return window.savedSheets.map(x=>({id:x.id,data:x.data}));
@@ -26,6 +27,7 @@ window.alegaCentralBridge={
  async enviarHoja(args){window.sentTasks.push(args);return {confirmada:true};}
 };
 document.getElementById("assign").onclick=function(){
+ window.originalCalls++;
  setTimeout(()=>window.savedSheets.push(
   {id:"hoja-uno",data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
  ),20);
@@ -57,8 +59,10 @@ test("el botón Asignar envía solo las hojas nuevas, una por jugador", async t 
  await page.waitForFunction(()=>document.querySelector("#alega-player-sync-status")?.textContent.includes("2 jugador(es)"));
  const result=await page.evaluate(()=>({
   sent:window.sentTasks,
+  originalCalls:window.originalCalls,
   status:document.querySelector("#alega-player-sync-status").textContent
  }));
+ assert.equal(result.originalCalls,1);
  assert.equal(result.sent.length,2);
  assert.deepEqual(result.sent.map(x=>x.jugadores[0]),["jugador-1","jugador-2"]);
  assert.deepEqual(result.sent.map(x=>x.fecha),["2026-12-29","2026-12-29"]);
