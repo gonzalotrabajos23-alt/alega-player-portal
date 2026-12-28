@@ -191,7 +191,7 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Las filas de bloque usan `{b}`.
 - Las filas de ejercicio usan `{e,o,s}`.
 - Cada serie contiene `v`, con seis o siete posiciones en las plantillas actuales.
-- La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos y `v[5]` a descanso, igual que el conversor de Alega Player.
+- La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se muestra tanto al jugador como en el panel de seguimiento del preparador.
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 
 La verificación confirma el contrato de datos de la prescripción, no sustituye la prueba funcional del HTML original ni una asignación real controlada.
