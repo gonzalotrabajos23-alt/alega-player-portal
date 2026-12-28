@@ -19,6 +19,7 @@
     let rechazar;
     const ready = new Promise((resolve, reject) => { resolver = resolve; rechazar = reject; });
     let autenticado = false;
+    let sync = null;
 
     const overlay = document.createElement("section");
     overlay.id = "alega-central-auth";
@@ -67,6 +68,11 @@
       const staff = await sb.rpc("es_staff");
       if (staff.error || staff.data !== true) throw new Error("No se ha podido validar el permiso de preparador.");
       autenticado = true;
+      if (window.AlegaSync) {
+        sync = window.AlegaSync.crear(sb);
+        window.alegaSync = sync;
+      }
+      window.alegaSupabase = sb;
       overlay.hidden = true;
       resolver(sb);
       return sb;
@@ -149,7 +155,8 @@
         overlay.hidden = false;
         mensaje("Sesión cerrada.");
       },
-      get autenticado() { return autenticado; }
+      get autenticado() { return autenticado; },
+      get sync() { return sync; }
     });
   }
 
