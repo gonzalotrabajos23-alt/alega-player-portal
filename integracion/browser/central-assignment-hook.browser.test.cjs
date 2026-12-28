@@ -36,7 +36,7 @@ document.getElementById("assign").onclick=function(){
  ),120);
  setTimeout(()=>window.savedSheets.push(
   {id:"hoja-dos",data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
- ),350);
+ ),900);
 };
 </script>
 <script src="/central-assignment-hook.js"></script>
