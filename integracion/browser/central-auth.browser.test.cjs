@@ -133,7 +133,23 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(imported.values.length,2);
  assert.equal(imported.values[0][0],"28/12/2026");
  assert.equal(imported.values[0][5],"Sí");
+
  assert.equal(imported.values[1][7],"40");
+ await page.locator("#app").evaluate(f=>{
+  f.contentWindow.__mcpQuotedPromise=f.contentWindow.claude.use("mcp").then(mcp=>
+   mcp.callTool("Google Sheets","get_values",{
+    spreadsheetId:"1qHNV9HE6L1FrA_ldLUjV8YILUJwjO9XHypCYtngj_BI",
+    range:"'RPE Alega'!A:H"
+   })
+  );
+ });
+ await importDialog.locator("textarea").fill('30/12/2026\t"Jugador ""Panel"""\t9\t4\t3\tSí\tTren inferior\t25\r\n');
+ await importDialog.getByRole("button",{name:"Importar datos"}).evaluate(button=>button.click());
+ const quoted=await page.locator("#app").evaluate(async f=>await f.contentWindow.__mcpQuotedPromise);
+ const quotedValues=JSON.parse(quoted.payload).values;
+ assert.equal(quotedValues.length,1);
+ assert.equal(quotedValues[0][1],'Jugador "Panel"');
+ assert.equal(quotedValues[0][7],"25");
  await page.locator("#app").evaluate(f=>{
   const sync=f.contentWindow.alegaSync;
   f.contentWindow.alegaSync={...sync,obtenerJugadores:async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}]};
