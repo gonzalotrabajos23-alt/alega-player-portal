@@ -31,6 +31,28 @@ test("enviarHoja usa las filas de la hoja y conserva el resultado de asignación
   assert.equal(result.confirmada, true);
 });
 
+test("enviarHoja acepta plantillas con forma {id,data} de obtenerPlantillas", async () => {
+  let payload;
+  const sync = {
+    async enviarTarea(data) { payload = data; return { confirmada: true }; },
+    async obtenerTareas() { return []; },
+    async obtenerRegistros() { return []; },
+    async cancelarTarea() {},
+    async escucharCambios() {}
+  };
+  const bridge = window.AlegaCentralBridge.crear(sync);
+  const rows = [{ b: "Principal" }, { e: "Sentadilla", s: [{ v: ["5", "2", "80", "", "", "90"] }] }];
+
+  await bridge.enviarHoja({
+    hoja: { id: "hoja-1", data: { name: "Fuerza tren inferior", rows } },
+    jugadores: ["j1"],
+    fecha: "2026-12-29"
+  });
+
+  assert.equal(payload.nombre, "Fuerza tren inferior");
+  assert.deepEqual(payload.filas, rows);
+});
+
 test("enviarHoja permite pasar un solicitud_id estable para reintentos", async () => {
   let payload;
   const sync = {
