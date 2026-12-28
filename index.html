@@ -49,7 +49,7 @@ async function cuentas(){
      say(clave?"Hecho. Apunta la contraseña de "+nom+" antes de pulsar «Actualizar».":"Hecho: "+nom);if(!clave)await cuentas()}
     
     catch(e){say(e.message)}x.disabled=false}};
-  if(!c)b("Crear cuenta","crear");else if(!c.activo){b("Reactivar","reactivar");b("Desactivar","desactivar")}
+  if(!c)b("Crear cuenta","crear");else if(!c.activo){b("Reactivar","reactivar")}
   else{b(rec&&c.op_id?"Reconciliar":"Restablecer",rec&&c.op_id?"reconciliar":"restablecer");if(!rec)b("Cambiar usuario","usuario");b("Desactivar","desactivar")}})}
 const plano=rows=>{let bloque="";const out=[];(rows||[]).forEach(r=>{if("b" in r){bloque=r.b;return}const e=r.e??r.c?.[0];if(!e)return;const s=r.s||[{v:r.c.slice(1,7)}];
  out.push({bloque,ejercicio:e,obs:r.o??r.c?.[7]??"",series:s.map(x=>({reps:x.v[0]||"",rir:x.v[1]||"",kg:x.v[2]||"",segs:x.v[3]||"",rest:x.v[5]||""}))})});return out};
