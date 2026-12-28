@@ -70,9 +70,9 @@ node --test integracion/*.test.js
 
 Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
 
-## Compatibilidad de lectura del Ordenador Central
+## Compatibilidad de datos del Ordenador Central
 
-Se ha añadido `claude-db-read-compat.js`, un adaptador **solo de lectura** que imita la parte de Firestore que ya aparece en el HTML compartido:
+Se ha añadido `claude-db-read-compat.js`, un adaptador que imita la lectura tipo Firestore del HTML compartido y añade escritura segura de documentos:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -96,10 +96,23 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 
 También admite `collection(nombre).limit(n).get()`. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id` y `data()`.
 
+Para guardar datos desde el código del central:
+
+```js
+await db.put("hojas/ID", hoja, "Sesión guardada.");
+await db.put("modelos/ID", modelo, "Modelo guardado.");
+await db.put("cal/ID", evento, "Guardado en el calendario.");
+await db.put("pista/ID", carga, "Carga de pista guardada.");
+await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
+```
+
+`put` hace upsert por la clave compuesta `(coleccion,id)`. `write` guarda el documento de `jugadores` cuyo ID se proporciona. Ambas operaciones verifican sesión y perfil de preparador, y RLS vuelve a validar el permiso en la base de datos. El mensaje es opcional; se muestra mediante `onMessage` si se configura al crear el adaptador.
+
 **Límites deliberados de esta fase:**
-- No implementa `set`, `update` ni `delete`; no puede escribir ni borrar datos.
-- No reemplaza aún `window.claude.use("db")` ni se debe conectar al HTML completo hasta verificar las llamadas reales a `put()` y `write()`.
-- La lectura inicial funciona con las políticas actuales. Las notificaciones Realtime requieren aplicar la propuesta SQL revisada de `preparar-supabase.sql`.
+- No implementa borrado de documentos ni toda la API de Firestore.
+- La correspondencia de `write(pid,data)` con `jugadores/{pid}` se ha deducido de las llamadas del HTML que sí se compartieron; falta contrastarla con la definición original.
+- No reemplaza aún `window.claude.use("db")`; la integración con el HTML completo requiere validar las funciones originales y el arranque de sesión.
+- La lectura inicial funciona con las políticas actuales. La escritura y las notificaciones Realtime requieren aplicar la propuesta SQL de `preparar-supabase.sql`.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
 Esta separación permite probar primero lectura y sincronización sin riesgo de alterar las fichas, lesiones, planificación o sesiones actuales.
