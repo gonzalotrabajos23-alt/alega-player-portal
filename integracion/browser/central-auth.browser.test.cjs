@@ -94,6 +94,25 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(result.writes.length,1);
  assert.equal(result.writes[0].coleccion,"hojas");
  assert.equal(result.writes[0].id,"browser-auth-test");
+ const jsonDownloadPromise=page.waitForEvent("download");
+ await page.locator("#app").evaluate(async f=>{
+  const downloads=await f.contentWindow.claude.use("downloads");
+  downloads.save({filename:"copia-central-test.json",data:'{"ok":true}'});
+ });
+ const jsonDownload=await jsonDownloadPromise;
+ assert.equal(jsonDownload.suggestedFilename(),"copia-central-test.json");
+ const pdfDownloadPromise=page.waitForEvent("download");
+ await page.locator("#app").evaluate(async f=>{
+  const downloads=await f.contentWindow.claude.use("downloads");
+  downloads.save({filename:"plan-central-test.pdf",data:new f.contentWindow.Blob(["%PDF-test"],{type:"application/pdf"})});
+ });
+ const pdfDownload=await pdfDownloadPromise;
+ assert.equal(pdfDownload.suggestedFilename(),"plan-central-test.pdf");
+ const mcpError=await page.locator("#app").evaluate(async f=>{
+  try { const mcp=await f.contentWindow.claude.use("mcp"); await mcp.callTool("Google Sheets","get_values",{}); return ""; }
+  catch(error) { return error.message; }
+ });
+ assert.match(mcpError,/Google Sheets/);
  await page.locator("#app").evaluate(f=>{
   const sync=f.contentWindow.alegaSync;
   f.contentWindow.alegaSync={...sync,obtenerJugadores:async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}]};
