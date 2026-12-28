@@ -82,6 +82,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="./integracion/claude-db-read-compat.js"></script>
 <script src="./integracion/alega-sync.js"></script>
+<script src="./integracion/central-player-bridge.js"></script>
 <script src="./integracion/central-auth.js"></script>
 <script>
   window.ALEGA_CENTRAL_CONFIG = {
@@ -94,7 +95,27 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap también expone `window.alegaSync` para enviar tareas y consultar registros de Alega Player. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
+
+## Enviar una hoja y consultar su ejecución
+
+El puente `window.alegaCentralBridge` permite asignar una hoja ya existente del Ordenador Central a los jugadores elegidos y consultar después las tareas junto a sus registros:
+
+```js
+const resultado = await window.alegaCentralBridge.enviarHoja({
+  hoja: RL, // objeto de hoja actual: {name, f, rows, ...}
+  jugadores: ["ID_JUGADOR_1", "ID_JUGADOR_2"],
+  fecha: "AAAA-MM-DD",
+  tipo: "Fuerza"
+});
+
+const historial = await window.alegaCentralBridge.consultar({ desde: "AAAA-MM-DD" });
+const parar = await window.alegaCentralBridge.escuchar(evento => {
+  // evento.tabla: tareas | registros
+});
+```
+
+La asignación conserva el mismo `solicitud_id` para los reintentos si se reutiliza el identificador devuelto; el portal evita duplicados por jugador y solicitud. El puente no asigna automáticamente al guardar una hoja: la llamada debe vincularse a una acción explícita de asignación en la interfaz.
 
 ## Compatibilidad de datos del Ordenador Central
 
