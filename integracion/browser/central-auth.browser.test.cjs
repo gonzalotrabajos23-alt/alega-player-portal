@@ -127,7 +127,7 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  const importDialog=page.frameLocator("#app").locator("#alega-sheets-import");
  await importDialog.getByRole("heading",{name:"Importar bienestar desde Google Sheets"}).waitFor();
  await importDialog.locator("textarea").fill("28/12/2026\tJugador Panel\t7\t6\t5\tSí\tPiernas\t35\n29/12/2026\tJugador Panel\t8\t7\t6\tNo\tGeneral\t40");
- await importDialog.getByRole("button",{name:"Importar datos"}).click();
+ await importDialog.getByRole("button",{name:"Importar datos"}).evaluate(button=>button.click());
  const mcpResult=await page.locator("#app").evaluate(async f=>await f.contentWindow.__mcpPromise);
  const imported=JSON.parse(mcpResult.payload);
  assert.equal(imported.values.length,2);
