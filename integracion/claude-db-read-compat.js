@@ -95,11 +95,54 @@
       });
     }
 
+    async function obtenerDocumento(nombre, id) {
+      const { data, error } = await sb.from(tabla)
+        .select("id,data")
+        .eq("coleccion", nombre)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw new Error("Error leyendo " + nombre + "/" + id + ": " + error.message);
+      return data || null;
+    }
+
+    function referenciaDocumento(nombre, id) {
+      if (typeof id !== "string" || !id.trim() || id.includes("/")) {
+        throw new Error("El ID del documento no es válido.");
+      }
+      return Object.freeze({
+        id,
+        async get() {
+          const row = await obtenerDocumento(nombre, id);
+          return row ? documento(row) : Object.freeze({ id, exists: false, data: () => undefined });
+        },
+        async set(data, config = {}) {
+          let value = clone(data);
+          if (!value || typeof value !== "object" || Array.isArray(value)) {
+            throw new Error("El documento debe ser un objeto.");
+          }
+          if (config.merge) {
+            const actual = await obtenerDocumento(nombre, id);
+            value = { ...(actual?.data || {}), ...value };
+          }
+          return put(nombre + "/" + id, value);
+        },
+        async update(patch) {
+          if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+            throw new Error("La actualización debe ser un objeto.");
+          }
+          const actual = await obtenerDocumento(nombre, id);
+          if (!actual) throw new Error("No existe el documento " + nombre + "/" + id + ".");
+          return put(nombre + "/" + id, { ...actual.data, ...clone(patch) });
+        }
+      });
+    }
+
     function coleccion(nombre) {
       validarColeccion(nombre);
 
       function consulta(maximo = null) {
         const api = {
+          doc(id) { return referenciaDocumento(nombre, id); },
           async get() {
             let q = sb.from(tabla).select("id,data").eq("coleccion", nombre).order("id");
             if (Number.isInteger(maximo) && maximo >= 0) q = q.limit(maximo);
