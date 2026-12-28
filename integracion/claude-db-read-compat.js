@@ -89,13 +89,14 @@
                 filter: "coleccion=eq." + nombre
               }, notificar)
               .subscribe(status => {
-                if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                if (status === "SUBSCRIBED") {
+                  // Leer solo cuando el canal ya está conectado para no abrir
+                  // una ventana entre la lectura inicial y la suscripción.
+                  void notificar();
+                } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
                   if (activo && typeof fail === "function") fail(new Error("Realtime no disponible: " + status));
                 }
               });
-
-            // La primera lectura se hace también si todavía no llega ningún evento.
-            void notificar();
 
             return () => {
               activo = false;
