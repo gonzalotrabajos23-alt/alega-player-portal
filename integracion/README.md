@@ -4,7 +4,7 @@ Este módulo está aislado en la rama `integracion-ordenador-central`. No se car
 
 ## Requisito
 
-El Ordenador Central debe disponer de un cliente Supabase autenticado como preparador. No se debe incluir una clave `service_role` en el navegador.
+El Ordenador Central debe disponer de una sesión Supabase autenticada como preparador. No se debe incluir una clave `service_role` en el navegador. `central-auth.js` crea esa sesión y proporciona el shim que permite mantener la llamada original `window.claude.use("db")`.
 
 Cargar `alega-sync.js` después de la librería de Supabase y crear el adaptador con el cliente ya autenticado:
 
@@ -71,6 +71,29 @@ node --test integracion/*.test.js
 ```
 
 Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
+
+## Arranque del Ordenador Central fuera de Claude
+
+`central-auth.js` muestra una pantalla de acceso, valida la cuenta de preparador y crea el cliente Supabase. Tras autenticarse, resuelve `window.claude.use("db")` con `AlegaDbCompat`, por lo que las funciones originales `put()` y `write()` pueden conservarse sin reescribirlas.
+
+Orden de carga en el HTML independiente (antes del JavaScript original):
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="./integracion/claude-db-read-compat.js"></script>
+<script src="./integracion/central-auth.js"></script>
+<script>
+  window.ALEGA_CENTRAL_CONFIG = {
+    url: "https://TU-PROYECTO.supabase.co",
+    key: "TU_CLAVE_PUBLICABLE",
+    dominio: "pruebas.alega.invalid"
+  };
+  window.AlegaCentralAuthInstance = window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);
+</script>
+<!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
+```
+
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
 
 ## Compatibilidad de datos del Ordenador Central
 
