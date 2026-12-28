@@ -66,6 +66,6 @@ test("el botón Asignar envía solo las hojas nuevas, una por jugador", async t 
  assert.equal(result.sent.length,2);
  assert.deepEqual(result.sent.map(x=>x.jugadores[0]),["jugador-1","jugador-2"]);
  assert.deepEqual(result.sent.map(x=>x.fecha),["2026-12-29","2026-12-29"]);
- assert.match(result.status,/2 jugador\(es\)/);
+ assert.match(result.status,/2\\/2 jugadores seleccionados/);
  assert.deepEqual(errors,[]);
 });
