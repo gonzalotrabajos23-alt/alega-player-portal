@@ -43,6 +43,7 @@ async function cuentas(){
   el("span",!c?"Sin cuenta":!c.activo?"Desactivada":rec?"Recuperación requerida":c.op_id?"Operación en curso":c.debe_cambiar_password?"Pendiente de primer acceso":"Activa",d);el("br","",d);
   const u=el("input","",d);u.value=c?.usuario||j.id.toLowerCase();u.setAttribute("aria-label","Usuario de "+nom);
   const w=el("input","",d);w.type="password";w.placeholder="Contraseña temporal";w.autocomplete="new-password";w.setAttribute("aria-label","Contraseña temporal de "+nom);
+  const verClave=el("button","Mostrar",d);verClave.type="button";verClave.setAttribute("aria-pressed","false");verClave.onclick=()=>{const visible=w.type==="text";w.type=visible?"password":"text";verClave.textContent=visible?"Mostrar":"Ocultar";verClave.setAttribute("aria-pressed",String(!visible))};
   el("button","Generar",d).onclick=()=>{const a="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";w.value=Array.from(crypto.getRandomValues(new Uint32Array(14)),n=>a[n%a.length]).join("")};
   const b=(t,accion)=>{const x=el("button",t,d);x.onclick=async()=>{if(accion==="desactivar"&&!confirm("¿Desactivar la cuenta de "+nom+"? El jugador perderá el acceso hasta que la reactives."))return;const clave=["crear","restablecer","reactivar"].includes(accion);x.disabled=true;
     try{await llamar("gestionar-jugador",{accion,jugador_id:j.id,cuenta:c?.id,usuario:u.value,password:clave?w.value:undefined});
