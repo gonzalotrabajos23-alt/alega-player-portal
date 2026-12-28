@@ -71,7 +71,8 @@
       if (!Array.isArray(jugadores) || jugadores.length === 0) error("Selecciona al menos un jugador.");
       if (!nombre?.trim()) error("La sesión necesita un nombre.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
-      ejercicios = ejercicios || convertirFilas(filas);\n      if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
+      ejercicios = ejercicios || convertirFilas(filas);
+      if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(solicitud_id)) {
         error("El identificador de envío debe ser un UUID válido.");
       }
@@ -80,14 +81,14 @@
       if (ids.length !== jugadores.length || ids.some(id => !id.trim())) {
         error("Hay jugadores duplicados o identificadores vacíos.");
       }
-      const filas = ids.map(jugador_id => ({
+      const tareas = ids.map(jugador_id => ({
         solicitud_id, jugador_id, tipo, nombre: nombre.trim(), fecha,
         ejercicios, observaciones
       }));
 
       const { error: envioError } = await sb
         .from("tareas")
-        .upsert(filas, {
+        .upsert(tareas, {
           onConflict: "solicitud_id,jugador_id",
           ignoreDuplicates: true
         });
