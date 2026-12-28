@@ -132,7 +132,7 @@
           clearTimeout(refreshTimer);
           refreshTimer = setTimeout(() => { if (panel.classList.contains("open")) cargar(); },250);
         }, error => { hint.textContent = error.message || "Realtime no disponible"; })
-        .then(stop => { stopRealtime = stop; })
+        .then(stop => { if (panel.classList.contains("open")) stopRealtime = stop; else stop(); })
         .catch(error => { hint.textContent = error.message || "No se pudo activar la actualización en directo"; });
       }
       cargarJugadores().then(cargar).catch(error => {
