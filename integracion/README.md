@@ -103,3 +103,11 @@ También admite `collection(nombre).limit(n).get()`. El snapshot ofrece `docs`, 
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
 Esta separación permite probar primero lectura y sincronización sin riesgo de alterar las fichas, lesiones, planificación o sesiones actuales.
+
+Pruebas automatizadas del adaptador:
+
+```bash
+node --test integracion/claude-db-read-compat.test.js
+```
+
+Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, límite, validación de colecciones, suscripción/cancelación y no escriben en la base de datos.
