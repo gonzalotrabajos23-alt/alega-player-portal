@@ -42,19 +42,17 @@
         return await original.call(this, event);
       }
 
-      let anteriores;
-      try {
-        anteriores = await sync.obtenerPlantillas({ coleccion: "hojas" });
-      } catch (error) {
-        try {
-          const intento = original.call(this, event);
-          if (intento && typeof intento.then === "function") await intento;
-          estado.textContent = "Asignación guardada en el ordenador central, pero no se pudo preparar la sincronización: " + (error.message || "error de lectura");
-        } catch (guardadoError) {
-          estado.textContent = "No se pudo completar la asignación: " + (guardadoError.message || "error");
+      // Captura las escrituras confirmadas por el adaptador mientras se ejecuta
+      // el handler original, sin depender de una consulta posterior.
+      const hojasGuardadas = new Map();
+      const capturarHoja = event => {
+        const d = event?.detail;
+        if (d?.coleccion === "hojas" && d?.data &&
+            idsEsperados.has(String(d.data.pid || ""))) {
+          hojasGuardadas.set(String(d.id), { id: String(d.id), data: d.data });
         }
-        return;
-      }
+      };
+      window.addEventListener("alega:document-written", capturarHoja);
 
       let resultadoOriginal;
       try {
@@ -65,31 +63,22 @@
         return;
       }
 
+      window.removeEventListener("alega:document-written", capturarHoja);
       try {
-        // Aísla las hojas de los jugadores marcados en #who. Así no se envían
-        // documentos creados en paralelo por otra acción o por otro jugador.
-        const idsPrevios = new Set(anteriores.map(x => x.id));
-        let nuevas = [];
-        estado.textContent = "Guardando en el ordenador central y esperando las hojas para sincronizar…";
-        for (let intento = 0; intento < 80; intento++) {
+        let nuevas = [...hojasGuardadas.values()];
+        // Respaldo de lectura para adaptadores que no emitan el evento.
+        if (!nuevas.length) {
+          estado.textContent = "Guardado confirmado; comprobando las hojas nuevas…";
           const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
-          const actuales = despues.filter(x =>
-            !idsPrevios.has(x.id) && idsEsperados.has(String(x?.data?.pid || ""))
+          nuevas = despues.filter(x =>
+            idsEsperados.has(String(x?.data?.pid || "")) &&
+            !hojasGuardadas.has(String(x.id))
           );
-          if (actuales.length > 0) {
-            nuevas = actuales;
-            // La asignación original procesa secuencialmente los jugadores.
-            // Terminamos en cuanto aparece una hoja nueva para cada selección;
-            // si alguna escritura falla, el límite permite informar del parcial.
-            const pidsEncontrados = new Set(actuales.map(x => String(x.data.pid)));
-            if ([...idsEsperados].every(pid => pidsEncontrados.has(pid))) break;
-          }
-          await new Promise(resolve => setTimeout(resolve, 250));
         }
         const pidsEncontrados = new Set(nuevas.map(x => String(x?.data?.pid || "")));
         const pidsFaltantes = [...idsEsperados].filter(pid => !pidsEncontrados.has(pid));
         if (!nuevas.length) {
-          estado.textContent = "La asignación se guardó en el ordenador central, pero no se detectaron nuevas hojas para sincronizar.";
+          estado.textContent = "La asignación terminó, pero el adaptador no confirmó ninguna escritura nueva de hojas. No se ha enviado ninguna tarea a Alega Player.";
           return;
         }
 
@@ -126,6 +115,7 @@
         estado.textContent = "La asignación se guardó, pero no se pudo sincronizar: " + (error.message || "error");
       }
       } finally {
+        window.removeEventListener("alega:document-written", capturarHoja);
         ejecutando = false;
       }
     };
