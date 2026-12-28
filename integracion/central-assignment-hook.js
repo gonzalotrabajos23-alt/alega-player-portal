@@ -53,11 +53,18 @@
       }
 
       try {
-        const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
+        // El Artifact original puede lanzar put() sin await. Esperamos a que
+        // sus escrituras asíncronas aparezcan en Supabase antes de comparar.
         const idsPrevios = new Set(anteriores.map(x => x.id));
-        const nuevas = despues.filter(x => !idsPrevios.has(x.id));
+        let nuevas = [];
+        for (let intento = 0; intento < 30; intento++) {
+          const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
+          nuevas = despues.filter(x => !idsPrevios.has(x.id));
+          if (nuevas.length) break;
+          await new Promise(resolve => setTimeout(resolve, 150));
+        }
         if (!nuevas.length) {
-          estado.textContent = "No se han detectado nuevas hojas asignadas.";
+          estado.textContent = "La asignación se guardó en el ordenador central, pero no se detectaron nuevas hojas para sincronizar.";
           return;
         }
 
