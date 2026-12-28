@@ -42,3 +42,10 @@ test("el cargador limita el tamaño y exige un documento HTML completo", () => {
   assert.match(loader, /<html\b/);
   assert.match(loader, /<body\b/);
 });
+
+
+test("el cargador no anuncia que está listo antes del evento load del iframe", () => {
+  assert.match(loader, /frame\.addEventListener\("load"/);
+  assert.match(loader, /Abriendo el ordenador central…/);
+  assert.match(loader, /Documento abierto\. Inicia sesión/);
+});
