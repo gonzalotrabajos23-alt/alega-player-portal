@@ -80,13 +80,16 @@ small{color:#9eacc5}
 
       const base = new URL("./", location.href).href;
       const config = { url: cfg[1], key: cfg[2], dominio: cfg[3] };
+      // Evita que el parser del documento anfitrión cierre este script inline,
+      // pero genera etiquetas de cierre HTML reales dentro del srcdoc.
+      const closeScript = "</scr" + "ipt>";
       const bootstrap = [
-        '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"><\/script>',
-        '<script src="' + base + 'claude-db-read-compat.js"><\/script>',
-        '<script src="' + base + 'alega-sync.js"><\/script>',
-        '<script src="' + base + 'central-player-bridge.js"><\/script>',
-        '<script src="' + base + 'central-auth.js"><\/script>',
-        '<script>window.ALEGA_CENTRAL_CONFIG=' + JSON.stringify(config) + ';window.AlegaCentralAuthInstance=window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);<\/script>'
+        '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js">' + closeScript,
+        '<script src="' + base + 'claude-db-read-compat.js">' + closeScript,
+        '<script src="' + base + 'alega-sync.js">' + closeScript,
+        '<script src="' + base + 'central-player-bridge.js">' + closeScript,
+        '<script src="' + base + 'central-auth.js">' + closeScript,
+        '<script>window.ALEGA_CENTRAL_CONFIG=' + JSON.stringify(config) + ';window.AlegaCentralAuthInstance=window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);' + closeScript
       ].join("");
       const preparado = insertarAntesDelCodigoOriginal(original, bootstrap);
       frame.srcdoc = preparado;
