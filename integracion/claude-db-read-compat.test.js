@@ -294,3 +294,16 @@ test("doc(id).delete elimina un documento", async () => {
   assert.equal(result.deleted, true);
   assert.equal((await ref.get()).exists, false);
 });
+
+
+test("db.doc(path) reproduce el acceso a documentos del Artifact", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.doc("jugadores/j-11");
+
+  await ref.set({ nom: "Jugador 11", ses: [] });
+  assert.equal((await ref.get()).data().nom, "Jugador 11");
+
+  await ref.delete();
+  assert.equal((await ref.get()).exists, false);
+});
