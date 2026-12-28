@@ -120,7 +120,7 @@
           if (!value || typeof value !== "object" || Array.isArray(value)) {
             throw new Error("El documento debe ser un objeto.");
           }
-          if (config.merge) {
+          if (config?.merge) {
             const actual = await obtenerDocumento(nombre, id);
             value = { ...(actual?.data || {}), ...value };
           }
