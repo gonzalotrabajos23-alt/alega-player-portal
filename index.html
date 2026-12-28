@@ -96,7 +96,7 @@ async function mios(){
     series.push({orden:x.i,serie:x.serie,realizado:hecha,kg,reps,rir,motivo:hecha===false?x.mo.value.trim():""})}
    if(estado==="no_realizada"&&!mot.value.trim())return say("Explica por qué no has podido entrenar.");
    const datos={estado,series,comentario:com.value,molestias:mol.value,motivo:mot.value};botones.forEach(b=>b.disabled=true);
-   const q=reg?await sb.from("registros").update(datos).eq("tarea_id",tarea.id).select().maybeSingle():await sb.from("registros").insert({tarea_id:tarea.id,jugador_id:tarea.jugador_id,...datos}).select().maybeSingle();
+   let q;try{q=reg?await sb.from("registros").update(datos).eq("tarea_id",tarea.id).select().maybeSingle():await sb.from("registros").insert({tarea_id:tarea.id,jugador_id:tarea.jugador_id,...datos}).select().maybeSingle()}catch(e){botones.forEach(b=>b.disabled=false);return say("No se ha podido confirmar el guardado por un problema de conexión. Recarga para comprobar si se guardó antes de volver a intentarlo.")}
    botones.forEach(b=>b.disabled=false);
    if(q.error||!q.data)return say("No se ha guardado. No cierres la página; puede haberse cerrado el plazo, cancelado la tarea o cambiado tu cuenta. Recarga.");reg=q.data;sum.textContent=titulo();if(final())botones[0].hidden=true;say("Guardado.")};
   for(const [n,es] of [["Guardar","en_curso"],["Marcar completado","completada"],["No he podido entrenar","no_realizada"]]){const b=el("button",n,d);b.onclick=()=>guardar(es);if(es==="en_curso")b.hidden=final();botones.push(b)}})}
