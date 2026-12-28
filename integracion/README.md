@@ -179,3 +179,15 @@ node --test integracion/*.test.js
 ```
 
 Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, escritura, actualización, borrado, límites, validación de colecciones y suscripciones; no escriben en la base de datos real.
+
+## Verificación del formato de prescripción
+
+La conversión de filas se ha contrastado con el conversor que utiliza actualmente `index.html` de Alega Player y con la estructura real de los documentos `hojas` almacenados en Supabase:
+
+- Las filas de bloque usan `{b}`.
+- Las filas de ejercicio usan `{e,o,s}`.
+- Cada serie contiene `v`, con seis o siete posiciones en las plantillas actuales.
+- La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos y `v[5]` a descanso, igual que el conversor de Alega Player.
+- Las pruebas cubren plantillas actuales y filas antiguas con `c`.
+
+La verificación confirma el contrato de datos de la prescripción, no sustituye la prueba funcional del HTML original ni una asignación real controlada.
