@@ -1,0 +1,49 @@
+# Matriz de validación funcional del Ordenador Central
+
+## Alcance y criterio
+
+La prueba end-to-end ya realizada valida el recorrido principal de una sesión de fuerza: asignación individual, recepción en Alega Player, registro del jugador y retorno al panel del preparador. No demuestra que todos los módulos del Artifact estén validados.
+
+La validación de módulos se hará en dos niveles:
+1. **Lectura:** comprobar que el módulo abre y presenta sus datos existentes sin guardar cambios.
+2. **Escritura controlada:** usar únicamente registros temporales claramente identificados, confirmar que aparecen tras recargar y eliminarlos solo después de comprobar el resultado.
+
+No utilizar fichas reales para pruebas destructivas ni borrar históricos. No probar operaciones de escritura sobre datos reales sin autorización explícita.
+
+## Matriz por módulo
+
+| Módulo original | Lectura a comprobar | Escritura controlada pendiente |
+|---|---|---|
+| Jugadores | Listado, ficha, sesiones, lesiones, RM y bienestar asociados | Crear y editar una ficha temporal; comprobar persistencia y borrado solo de esa ficha |
+| Ejercicios | Catálogo, categorías, vídeos/fotos y datos de cada ejercicio | Crear, editar y borrar un ejercicio temporal |
+| Hojas y modelos | Listados, apertura de plantilla y detalle de series | Guardar una hoja/modelo temporal y comprobar sustitución completa del documento |
+| Asignación | Selección de jugadores y generación de hojas individuales | Ya probado con ficha ficticia; quedan varios jugadores y reintentos controlados |
+| Sesiones reales | Consulta de registros y estructura de series | Guardar una sesión real de prueba y verificar que no altera la hoja planificada |
+| RM y objetivos | Lectura de marcas y objetivos por jugador | Guardar y volver a leer una marca temporal; confirmar que no afecta a otros jugadores |
+| Lesiones | Lectura de lesiones activas e históricas | Crear/editar/cerrar una lesión ficticia; verificar que la ficha del jugador conserva el resto de campos |
+| Calendario | Listado y apertura de eventos | Crear/editar/borrar un evento temporal |
+| Pista | Consulta de las cargas/ejercicios de pista | Guardar y volver a leer una carga temporal |
+| Bienestar | Consulta de registros importados | Probar importación TSV A:H con filas ficticias y verificar deduplicación; no hay conexión MCP automática con Google Sheets fuera de Claude |
+| Copias de seguridad | Lectura de colecciones y generación de JSON | Exportar JSON y comprobar que contiene las seis colecciones; verificar límite de 1.000 filas del flujo original |
+
+## Orden recomendado
+
+1. Revisar visualmente todos los módulos en modo lectura.
+2. Probar primero ejercicios y hojas/modelos con registros temporales.
+3. Probar calendario y pista.
+4. Probar jugadores, RM y lesiones con una ficha de prueba, sin tocar fichas reales.
+5. Probar sesiones reales y bienestar con datos sintéticos.
+6. Probar exportación de copia de seguridad.
+7. Ejecutar asignación múltiple, reintento idempotente y cancelación en el entorno de prueba.
+
+## Evidencia y estado
+
+- **Superado:** carga del HTML original, autenticación del preparador, lectura de datos, asignación a ficha ficticia, visualización de la prescripción en Alega Player, registro completo por el jugador y retorno de la ejecución al panel del Ordenador Central.
+- **Superado:** CI automatizada del commit `507caa3` (pruebas Node y Playwright con fixtures).
+- **Pendiente:** validación manual de lectura y escritura de los módulos secundarios enumerados arriba.
+- **Pendiente:** concurrencia, asignación múltiple, reintentos y cancelaciones en escenarios controlados.
+- **Limitación conocida:** Google Sheets se importa mediante copia/pegado TSV de las columnas A:H; el MCP de Claude no está disponible en el portal independiente.
+
+## Regla de promoción
+
+No fusionar el PR ni desplegar a producción hasta revisar los resultados de esta matriz, confirmar el alcance de las rutas de escritura y hacer una última comprobación del estado de la base de datos.
