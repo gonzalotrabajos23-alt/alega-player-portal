@@ -1,0 +1,26 @@
+name: Integration checks
+
+on:
+  push:
+    branches:
+      - integracion-ordenador-central
+  pull_request:
+    branches:
+      - integracion-ordenador-central
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run integration adapter tests
+        run: node --test integracion/*.test.js
