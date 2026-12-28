@@ -42,7 +42,7 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
  await frame.locator("button.launcher").click();
  await frame.getByRole("combobox").selectOption("jugador-1");
  await frame.getByText("Completada").waitFor();
- let visible=await frame.innerText(".content");
+ let visible=await frame.locator(".content").innerText();
  assert.match(visible,/Sentadilla/);
  assert.match(visible,/80 kg/);
  assert.match(visible,/8 rep/);
