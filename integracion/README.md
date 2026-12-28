@@ -80,7 +80,7 @@ Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifi
 
 Se ha añadido [`cargar-ordenador-central.html`](./cargar-ordenador-central.html). Cuando tengas una copia descargada del Artifact original, se selecciona desde esa página: el cargador incorpora los adaptadores y la autenticación antes de ejecutar el HTML original. No exige pegar el código en el chat ni reconstruir los módulos. El archivo original no se modifica.
 
-La página obtiene la URL y la clave publicable desde el `index.html` del portal Alega Player, evitando mantener una segunda copia de la configuración. El HTML se ejecuta en un iframe del mismo origen; por tanto, carga únicamente el Artifact propio y de confianza.
+La página obtiene la URL y la clave publicable desde el `index.html` del portal Alega Player, evitando mantener una segunda copia de la configuración. El HTML se ejecuta en un iframe del mismo origen y con permisos de ejecución: puede acceder al contexto del portal y a la sesión del mismo origen. Por ello, trátalo como código ejecutable de confianza: carga únicamente el Artifact original propio, no HTML recibido de terceros ni archivos modificados. El iframe no constituye una frontera de aislamiento de seguridad.
 
 ## Arranque del Ordenador Central fuera de Claude
 
@@ -203,10 +203,21 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit `3b905419a70c6ca7c0e69329166c087a7180f7f9`: **CI completada correctamente**, incluyendo sintaxis, pruebas Node y pruebas de navegador con Playwright. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+Última ejecución verificada en GitHub Actions para el commit `1c1de68f6817f5c3ddd9155c24cc2b2c9daddf6e`: **CI completada correctamente**, incluyendo sintaxis, pruebas de adaptadores y pruebas de navegador con Chromium. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
 ```bash
 node --test integracion/browser/central-player-panel.browser.test.cjs
 ```
+
+
+## Revisión de seguridad pendiente de producción
+
+La revisión estática confirma que el cliente del navegador utiliza la clave publicable, no contiene `service_role`, verifica la identidad y el perfil de preparador y deja las operaciones sujetas a RLS. El adaptador valida las colecciones permitidas y comprueba el perfil antes de escribir o borrar documentos.
+
+La consulta de Security Advisors del proyecto (29/12/2026) mantiene dos avisos preexistentes que deben revisarse antes de considerar endurecida toda la plataforma:
+- `altas_pendientes`, `avisos` y `usuarios_reservados` tienen RLS activo sin políticas. Esto bloquea el acceso por RLS, pero debe confirmarse que es el comportamiento intencionado y que no se necesitan políticas para esos flujos.
+- La protección de contraseñas filtradas de Supabase Auth está desactivada. Activarla mejora la política de credenciales.
+
+Estos avisos no son causados por los adaptadores de esta integración y no se han cambiado tablas ni políticas durante esta revisión. La aprobación de producción requiere revisar su impacto con el responsable del proyecto.
