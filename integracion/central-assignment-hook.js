@@ -70,8 +70,6 @@
         // documentos creados en paralelo por otra acción o por otro jugador.
         const idsPrevios = new Set(anteriores.map(x => x.id));
         let nuevas = [];
-        let cantidadAnterior = -1;
-        let lecturasEstables = 0;
         for (let intento = 0; intento < 30; intento++) {
           const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
           const actuales = despues.filter(x =>
@@ -79,17 +77,11 @@
           );
           if (actuales.length > 0) {
             nuevas = actuales;
-            if (actuales.length === cantidadAnterior) lecturasEstables++;
-            else {
-              cantidadAnterior = actuales.length;
-              lecturasEstables = 0;
-            }
             // La asignación original procesa secuencialmente los jugadores.
             // Terminamos en cuanto aparece una hoja nueva para cada selección;
             // si alguna escritura falla, el límite permite informar del parcial.
             const pidsEncontrados = new Set(actuales.map(x => String(x.data.pid)));
             if ([...idsEsperados].every(pid => pidsEncontrados.has(pid))) break;
-            if (lecturasEstables >= 4) break;
           }
           await new Promise(resolve => setTimeout(resolve, 150));
         }
