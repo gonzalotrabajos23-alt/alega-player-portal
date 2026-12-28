@@ -1,0 +1,129 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alega Cantabria · Acceso</title>
+<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}</style></head><body>
+<h1>Alega Cantabria</h1><p id="msg" role="status"></p>
+<form id="login"><input id="u" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required><input id="p" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required><button>Entrar</button></form>
+<form id="cambio" hidden><p>Elige tu contraseña (12 caracteres o más).</p><input id="n1" type="password" placeholder="Nueva" aria-label="Nueva contraseña" autocomplete="new-password" required><input id="n2" type="password" placeholder="Repítela" aria-label="Repite la contraseña" autocomplete="new-password" required><button>Guardar</button></form>
+<div id="jugador" hidden><h2>Mis entrenamientos</h2><div id="mis"></div></div>
+<div id="cuentas" hidden><h2>Asignar entrenamiento</h2><select id="plan" aria-label="Entrenamiento"></select><input id="fecha" type="date" aria-label="Fecha"><div id="quien"></div><button id="asignar">Asignar</button>
+<h2>Entrenamientos y registros</h2><div id="reg"></div><h2>Cuentas de jugadores</h2><button id="recargar">Actualizar</button><div id="lista"></div></div>
+<button id="salir" hidden>Salir</button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Rellenar. Datos públicos: nunca la clave secreta ni service_role
+const CFG={url:"https://utiyjwesoirwxubhqdnn.supabase.co",key:"sb_publishable_5m8pXXMZhjMImbQCR1R4kw_0zFv6Od5",dominio:"pruebas.alega.invalid"};
+const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t;
+const sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage}});
+function ver(v){for(const i of ["login","cambio","cuentas","jugador"])$(i).hidden=i!==v;$("salir").hidden=v==="login"}
+async function salir(m){await sb.auth.signOut({scope:"local"}).catch(()=>{});for(const i of ["lista","mis","reg","quien"])$(i).textContent="";ver("login");say(m||"")}
+async function llamar(fn,body){const {data,error}=await sb.functions.invoke(fn,{body});if(!error)return data;
+ let m="No hay conexión con el servidor.",s=error.context?.status;try{m=(await error.context.json()).error||m}catch(e){}
+ if(s===401||s===403){await salir(m)}throw Error(m)}
+function el(t,x,p){const e=document.createElement(t);e.textContent=x;p.append(e);return e}
+async function entrar(){
+ const {data:{session}}=await sb.auth.getSession();if(!session){ver("login");return}
+ const u=await sb.auth.getUser();
+ if(u.error){if(u.error.status>=400&&u.error.status<500)return salir("La sesión ya no es válida.");return say("Sin conexión. Recarga la página.")}
+ const r=await sb.from("perfiles").select("rol,nombre,jugador_id,activo,debe_cambiar_password,recovery_required,op_id").eq("id",u.data.user.id).maybeSingle();
+ if(r.error){ver("");return say("No se ha podido leer tu perfil. Recarga la página.")}
+ const p=r.data;if(!p||!p.activo||!["preparador","jugador"].includes(p.rol))return salir("Esta cuenta no tiene acceso.");
+ if(p.recovery_required||p.op_id)return salir("Tu cuenta está bloqueada. Avisa a tu preparador.");
+ if(p.rol==="preparador"){const s=await sb.from("docs").select("id").eq("coleccion","jugadores").limit(1);if(s.error)return salir("Vuelve a iniciar sesión.");ver("cuentas");await cuentas();return panel()}
+ if(p.debe_cambiar_password){ver("cambio");return say("Cambia tu contraseña temporal para continuar.")}
+ if(typeof p.jugador_id!=="string"||!p.jugador_id)return salir("Tu ficha no está vinculada. Avisa a tu preparador.");
+ ver("jugador");say("Hola, "+p.nombre+".");return mios()}
+async function cuentas(){
+ const [f,p]=await Promise.all([
+  sb.from("docs").select("id,nom:data->>nom,dor:data->>dor").eq("coleccion","jugadores"),
+  sb.from("perfiles").select("id,jugador_id,usuario,activo,debe_cambiar_password,recovery_required,op_id,op_desde").eq("rol","jugador")]);
+ if(f.error||p.error)return say("No se han podido cargar las cuentas. Pulsa «Actualizar».");
+ const L=$("lista");L.textContent="";el("p",f.data.length+" fichas, "+p.data.length+" cuentas",L);
+ f.data.sort((a,b)=>(Number(a.dor||999)-Number(b.dor||999))||String(a.nom||"").localeCompare(String(b.nom||""))).forEach(j=>{
+  const c=p.data.find(x=>x.jugador_id===j.id),d=el("div","",L);d.className="j";const nom=j.nom||"Sin nombre";
+  el("b",(j.dor?j.dor+". ":"")+nom+" · ",d);const caducada=c?.op_id&&Date.now()-Date.parse(c.op_desde)>120000,rec=c&&(c.recovery_required||caducada);
+  el("span",!c?"Sin cuenta":!c.activo?"Desactivada":rec?"Recuperación requerida":c.op_id?"Operación en curso":c.debe_cambiar_password?"Pendiente de primer acceso":"Activa",d);el("br","",d);
+  const u=el("input","",d);u.value=c?.usuario||j.id.toLowerCase();u.setAttribute("aria-label","Usuario de "+nom);
+  const w=el("input","",d);w.placeholder="Contraseña temporal";w.autocomplete="off";w.setAttribute("aria-label","Contraseña temporal de "+nom);
+  el("button","Generar",d).onclick=()=>{const a="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";w.value=Array.from(crypto.getRandomValues(new Uint32Array(14)),n=>a[n%a.length]).join("")};
+  const b=(t,accion)=>{const x=el("button",t,d);x.onclick=async()=>{const clave=["crear","restablecer","reactivar"].includes(accion);x.disabled=true;
+    try{await llamar("gestionar-jugador",{accion,jugador_id:j.id,cuenta:c?.id,usuario:u.value,password:clave?w.value:undefined});
+     say(clave?"Hecho. Apunta la contraseña de "+nom+" antes de pulsar «Actualizar».":"Hecho: "+nom);if(!clave)await cuentas()}
+    
+    catch(e){say(e.message)}x.disabled=false}};
+  if(!c)b("Crear cuenta","crear");else if(!c.activo){b("Reactivar","reactivar");b("Desactivar","desactivar")}
+  else{b(rec&&c.op_id?"Reconciliar":"Restablecer",rec&&c.op_id?"reconciliar":"restablecer");if(!rec)b("Cambiar usuario","usuario");b("Desactivar","desactivar")}})}
+const plano=rows=>{let bloque="";const out=[];(rows||[]).forEach(r=>{if("b" in r){bloque=r.b;return}const e=r.e??r.c?.[0];if(!e)return;const s=r.s||[{v:r.c.slice(1,7)}];
+ out.push({bloque,ejercicio:e,obs:r.o??r.c?.[7]??"",series:s.map(x=>({reps:x.v[0]||"",rir:x.v[1]||"",kg:x.v[2]||"",segs:x.v[3]||"",rest:x.v[5]||""}))})});return out};
+const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest].filter(Boolean).join(" · ")||"–";
+const leer=(v,max,entero)=>{v=v.trim().replace(",",".");if(!v)return "";const n=Number(v);return /^\d{1,3}(\.\d{1,2})?$/.test(v)&&n<=max&&(!entero||Number.isInteger(n))?v:null};
+const estados={completada:"completado",en_curso:"en curso",no_realizada:"no realizado"};
+async function mios(){
+ const [t,r,c]=await Promise.all([sb.from("tareas").select("*").order("fecha",{ascending:false}),sb.from("registros").select("*"),sb.from("docs").select("data").eq("coleccion","ejercicios")]);
+ if(t.error||r.error||c.error)return say("No se han podido cargar tus entrenamientos. Recarga la página.");
+ const M=$("mis");M.textContent="";if(!t.data.length)el("p","Aún no tienes entrenamientos.",M);
+ t.data.forEach(tarea=>{let reg=r.data.find(x=>x.tarea_id===tarea.id);
+  const final=()=>["completada","no_realizada"].includes(reg?.estado);
+  const hoy=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date()),limite=new Date(tarea.fecha+"T12:00:00Z");limite.setUTCDate(limite.getUTCDate()+7);
+  const antiguo=!!reg&&!reg.plan,base=()=>Date.parse(reg.completado_en||reg.updated_at||"");
+  const cerrado=()=>antiguo||(final()?!(Date.now()<=base()+172800000):hoy>limite.toISOString().slice(0,10));
+  const d=el("details","",M),titulo=()=>tarea.fecha+" · "+tarea.nombre+" · "+(tarea.cancelada?"cancelado":estados[reg?.estado]||"pendiente")+(!tarea.cancelada&&cerrado()?(final()?" · cerrado":" · caducado"):""),sum=el("summary",titulo(),d);
+  // Sin plan guardado se muestra solo lo anotado, nunca la prescripción actual
+  const anotado=()=>{const g=[];(reg.series||[]).forEach(x=>{const e=g[x.orden]??={bloque:x.bloque,ejercicio:x.ejercicio||"Ejercicio",series:[]};e.series[x.serie-1]={}});return g};
+  const ejercicios=antiguo?anotado():reg?.plan||tarea.ejercicios;
+  if(antiguo)el("p","Registro anterior: no se guardó su prescripción. Solo lectura.",d);
+  if(final()&&!cerrado())el("p","Puedes corregirlo hasta el "+new Date(base()+172800000).toLocaleString("es-ES")+".",d);
+  if(tarea.observaciones)el("p",tarea.observaciones,d);const campos=[];
+  ejercicios.forEach((e,i)=>{if(!e)return;el("h3",(e.bloque?e.bloque+" · ":"")+e.ejercicio,d);if(e.obs)el("p",e.obs,d);
+   const cat=c.data.map(x=>x.data).find(x=>String(x.n||"").trim().toLowerCase()===e.ejercicio.trim().toLowerCase());
+   if(cat?.foto?.startsWith("data:image/")){const m=el("img","",d);m.src=cat.foto;m.alt=e.ejercicio}
+   if(/^https:/.test(cat?.v||"")){const a=el("a","Ver vídeo",d);a.href=cat.v;a.target="_blank";a.rel="noopener noreferrer"}
+   e.series.forEach((s,k)=>{const prev=(reg?.series||[]).find(x=>x.orden===i&&x.serie===k+1),et=" serie "+(k+1)+" "+e.ejercicio,f=el("div","",d);f.className="s";
+    el("small","Serie "+(k+1)+(antiguo?"":". Previsto: "+previsto(s)),f);el("br","",f);
+    const ins=["kg","reps","rir"].map(n=>{const x=el("input","",f);x.inputMode="decimal";x.placeholder=n;x.setAttribute("aria-label",n+et);x.value=prev?.[n]??"";return x});
+    const sel=el("select","",f);sel.setAttribute("aria-label","Estado"+et);[["","Pendiente"],["si","Hecha"],["no","No hecha"]].forEach(([v,n])=>{el("option",n,sel).value=v});
+    sel.value=prev?.realizado===true?"si":prev?.realizado===false?"no":"";
+    const mo=el("input","",f);mo.className="mo";mo.placeholder="Motivo";mo.maxLength=500;mo.setAttribute("aria-label","Motivo"+et);mo.value=prev?.motivo||"";
+    const ver2=()=>{mo.hidden=sel.value!=="no"};sel.onchange=ver2;ver2();campos.push({i,serie:k+1,ins,sel,mo})})});
+  const area=(t2,v)=>{const a=el("textarea",v||"",d);a.placeholder=t2;a.maxLength=2000;a.setAttribute("aria-label",t2);return a};
+  const com=area("Comentarios",reg?.comentario),mol=area("Molestias o incidencias",reg?.molestias),mot=area("Si no has podido entrenar, explica por qué",reg?.motivo);
+  if(tarea.cancelada||cerrado()){d.querySelectorAll("input,select,textarea").forEach(x=>x.disabled=true);return}
+  const botones=[];
+  const guardar=async estado=>{const series=[];
+   for(const x of campos){const kg=leer(x.ins[0].value,500),reps=leer(x.ins[1].value,100,true),rir=leer(x.ins[2].value,10),hecha=x.sel.value==="si"?true:x.sel.value==="no"?false:null;
+    if(kg===null||reps===null||rir===null)return say("Revisa los valores: kg 0 a 500, reps enteras 0 a 100, RIR 0 a 10.");
+    if(hecha===false&&!x.mo.value.trim())return say("Indica el motivo de cada serie no hecha.");
+    if(estado==="completada"&&hecha===null)return say("Marca cada serie como hecha o no hecha antes de completar.");
+    series.push({orden:x.i,serie:x.serie,realizado:hecha,kg,reps,rir,motivo:hecha===false?x.mo.value.trim():""})}
+   if(estado==="no_realizada"&&!mot.value.trim())return say("Explica por qué no has podido entrenar.");
+   const datos={estado,series,comentario:com.value,molestias:mol.value,motivo:mot.value};botones.forEach(b=>b.disabled=true);
+   const q=reg?await sb.from("registros").update(datos).eq("tarea_id",tarea.id).select().maybeSingle():await sb.from("registros").insert({tarea_id:tarea.id,jugador_id:tarea.jugador_id,...datos}).select().maybeSingle();
+   botones.forEach(b=>b.disabled=false);
+   if(q.error||!q.data)return say("No se ha guardado. No cierres la página; puede haberse cerrado el plazo, cancelado la tarea o cambiado tu cuenta. Recarga.");reg=q.data;sum.textContent=titulo();if(final())botones[0].hidden=true;say("Guardado.")};
+  for(const [n,es] of [["Guardar","en_curso"],["Marcar completado","completada"],["No he podido entrenar","no_realizada"]]){const b=el("button",n,d);b.onclick=()=>guardar(es);if(es==="en_curso")b.hidden=final();botones.push(b)}})}
+async function panel(){
+ const [docs,f,t,r]=await Promise.all([sb.from("docs").select("coleccion,id,data").in("coleccion",["hojas","modelos"]),sb.from("docs").select("id,nom:data->>nom").eq("coleccion","jugadores"),sb.from("tareas").select("*").order("fecha",{ascending:false}),sb.from("registros").select("*")]);
+ if(docs.error||f.error||t.error||r.error)return say("No se han podido cargar los entrenamientos.");
+ const nombre=id=>f.data.find(x=>x.id===id)?.nom||id,S=$("plan"),Q=$("quien"),R=$("reg");S.textContent=Q.textContent=R.textContent="";
+ docs.data.forEach((x,i)=>{const o=el("option",(x.coleccion==="modelos"?"Modelo: ":"Hoja de "+nombre(x.data.pid)+": ")+(x.data.name||x.data.f||x.id),S);o.value=i});
+ f.data.forEach(j=>{const l=el("label",j.nom+" ",Q),c=el("input","",l);c.type="checkbox";c.value=j.id});
+ $("asignar").onclick=async()=>{const x=docs.data[S.value],ids=[...Q.querySelectorAll("input:checked")].map(c=>c.value),fecha=$("fecha").value;
+  if(!x||!ids.length||!fecha)return say("Elige entrenamiento, fecha y jugadores.");
+  const ejercicios=plano(x.data.rows);if(!ejercicios.length)return say("Ese entrenamiento no tiene ejercicios.");
+  $("asignar").disabled=true;const q=await sb.from("tareas").insert(ids.map(jugador_id=>({jugador_id,tipo:"Fuerza",nombre:x.data.name||"Sesión de fuerza",fecha,ejercicios})));$("asignar").disabled=false;
+  if(q.error)return say("No se ha asignado. Repite.");say("Asignado a "+ids.length+" jugadores.");panel()};
+ t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
+  if(g&&!g.plan){el("p","Registro anterior sin prescripción guardada.",d);(g.series||[]).forEach(x=>el("div",(x.ejercicio||"Ejercicio")+" S"+x.serie+": "+(x.realizado===false?"no hecha: "+x.motivo:previsto(x)),d))}
+  else (g?.plan||a.ejercicios).forEach((e,i)=>{el("b",e.ejercicio,d);e.series.forEach((s,k)=>{const x=g?.series.find(z=>z.orden===i&&z.serie===k+1);el("div","S"+(k+1)+" previsto: "+previsto(s)+" | real: "+(!x||x.realizado===null?"pendiente":x.realizado===false?"no hecha: "+x.motivo:"hecha, "+previsto(x)),d)})});
+  for(const [n,v] of [["Comentario",g?.comentario],["Molestias",g?.molestias],["Motivo",g?.motivo]])if(v)el("p",n+": "+v,d);
+  if(!a.cancelada)el("button","Cancelar",d).onclick=async()=>{const q=await sb.from("tareas").update({cancelada:true}).eq("id",a.id);q.error?say("No se ha cancelado."):panel()}})}
+$("login").onsubmit=async e=>{e.preventDefault();say("");const u=$("u").value.trim().toLowerCase(),password=$("p").value;$("p").value="";
+ const {error}=await sb.auth.signInWithPassword({email:u.includes("@")?u:u+"@"+CFG.dominio,password});
+ if(error)return say(error.status===429?"Demasiados intentos. Espera unos minutos.":error.status?"Usuario o contraseña incorrectos.":"Sin conexión.");entrar()};
+$("cambio").onsubmit=async e=>{e.preventDefault();const password=$("n1").value;if(password!==$("n2").value)return say("No coinciden.");
+ const {data:{session}}=await sb.auth.getSession();const email=session?.user.email;
+ try{const r=await llamar("cambiar-password",{password});$("n1").value=$("n2").value="";
+  await new Promise(ok=>setTimeout(ok,1500));
+  const s=await sb.auth.signInWithPassword({email,password});if(s.error)return salir("Contraseña cambiada. Entra de nuevo.");say("");entrar()}
+ catch(x){say(x.message+" Si no puedes entrar, avisa a tu preparador.")}};
+$("salir").onclick=()=>salir();$("recargar").onclick=()=>{say("");entrar()};
+entrar().catch(()=>say("Sin conexión. Recarga la página."));
+</script></body></html>
