@@ -140,3 +140,79 @@ test("onSnapshot entrega los errores al callback de fallo", async () => {
   stop();
   assert.deepEqual(errores, ["Error leyendo jugadores: lectura fallida"]);
 });
+
+
+function fakeWriteSupabase(profile = {
+  rol: "preparador",
+  activo: true,
+  debe_cambiar_password: false,
+  recovery_required: false,
+  op_id: null
+}) {
+  const writes = [];
+  return {
+    auth: {
+      async getUser() {
+        return { data: { user: { id: "staff-1" } }, error: null };
+      }
+    },
+    from(table) {
+      if (table === "perfiles") {
+        const q = {
+          select() { return q; },
+          eq() { return q; },
+          async maybeSingle() { return { data: profile, error: null }; }
+        };
+        return q;
+      }
+      if (table === "docs") {
+        const q = {
+          upsert(row, options) { writes.push({ row, options }); q.row = row; return q; },
+          select() { return q; },
+          async maybeSingle() {
+            return { data: { coleccion: q.row.coleccion, id: q.row.id, updated_at: q.row.updated_at }, error: null };
+          }
+        };
+        return q;
+      }
+      throw new Error("Tabla inesperada: " + table);
+    },
+    writes
+  };
+}
+
+test("put guarda una plantilla en docs con clave compuesta y confirma el resultado", async () => {
+  const sb = fakeWriteSupabase();
+  const mensajes = [];
+  const db = window.AlegaDbCompat.crear(sb, { onMessage: m => mensajes.push(m) });
+  const result = await db.put("hojas/plantilla-1", { name: "Fuerza", rows: [] }, "Guardado.");
+
+  assert.equal(result.coleccion, "hojas");
+  assert.equal(result.id, "plantilla-1");
+  assert.equal(sb.writes.length, 1);
+  assert.equal(sb.writes[0].row.data.name, "Fuerza");
+  assert.equal(sb.writes[0].options.onConflict, "coleccion,id");
+  assert.deepEqual(mensajes, ["Guardado."]);
+});
+
+test("write actualiza el documento de la ficha del jugador", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  await db.write("jugador-7", { nom: "Jugador", ses: [] });
+
+  assert.equal(sb.writes[0].row.coleccion, "jugadores");
+  assert.equal(sb.writes[0].row.id, "jugador-7");
+});
+
+test("bloquea escritura si la cuenta no es preparador activo", async () => {
+  const sb = fakeWriteSupabase({ rol: "jugador", activo: true });
+  const db = window.AlegaDbCompat.crear(sb);
+  await assert.rejects(db.put("hojas/h1", { rows: [] }), /no tiene permisos/);
+  assert.equal(sb.writes.length, 0);
+});
+
+test("valida rutas y colecciones antes de escribir", async () => {
+  const db = window.AlegaDbCompat.crear(fakeWriteSupabase());
+  await assert.rejects(db.put("hojas", { rows: [] }), /formato coleccion\/id/);
+  await assert.rejects(db.put("perfiles/u1", { rol: "preparador" }), /no habilitada/);
+});
