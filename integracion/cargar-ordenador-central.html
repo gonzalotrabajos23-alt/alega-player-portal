@@ -90,6 +90,7 @@ small{color:#9eacc5}
         '<script src="' + base + 'central-player-bridge.js">' + closeScript,
         '<script src="' + base + 'central-auth.js">' + closeScript,
         '<script src="' + base + 'central-assignment-hook.js">' + closeScript,
+        '<script src="' + base + 'central-player-panel.js">' + closeScript,
         '<script>window.ALEGA_CENTRAL_CONFIG=' + JSON.stringify(config) + ';window.AlegaCentralAuthInstance=window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);' + closeScript
       ].join("");
       const preparado = insertarAntesDelCodigoOriginal(original, bootstrap);
