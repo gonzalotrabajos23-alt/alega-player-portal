@@ -53,8 +53,8 @@ async function cuentas(){
   if(!c)b("Crear cuenta","crear");else if(!c.activo){b("Reactivar","reactivar")}
   else{b(rec&&c.op_id?"Reconciliar":"Restablecer",rec&&c.op_id?"reconciliar":"restablecer");if(!rec)b("Cambiar usuario","usuario");b("Desactivar","desactivar")}})}
 const plano=rows=>{let bloque="";const out=[];(rows||[]).forEach(r=>{if("b" in r){bloque=r.b;return}const e=r.e??r.c?.[0];if(!e)return;const s=r.s||[{v:r.c.slice(1,7)}];
- out.push({bloque,ejercicio:e,obs:r.o??r.c?.[7]??"",series:s.map(x=>({reps:x.v[0]||"",rir:x.v[1]||"",kg:x.v[2]||"",segs:x.v[3]||"",rest:x.v[5]||""}))})});return out};
-const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest].filter(Boolean).join(" · ")||"–";
+ out.push({bloque,ejercicio:e,obs:r.o??r.c?.[7]??"",series:s.map(x=>({reps:x.v[0]||"",rir:x.v[1]||"",kg:x.v[2]||"",segs:x.v[3]||"",rest:x.v[5]||"",tempo:x.v[6]||""}))})});return out};
+const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest,x.tempo&&"tempo "+x.tempo].filter(Boolean).join(" · ")||"–";
 const leer=(v,max,entero)=>{v=v.trim().replace(",",".");if(!v)return "";const n=Number(v);return /^\d{1,3}(\.\d{1,2})?$/.test(v)&&n<=max&&(!entero||Number.isInteger(n))?v:null};
 const estados={completada:"completado",en_curso:"en curso",no_realizada:"no realizado"};
 async function mios(){
