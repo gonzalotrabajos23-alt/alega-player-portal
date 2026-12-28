@@ -191,3 +191,14 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 
 La verificación confirma el contrato de datos de la prescripción, no sustituye la prueba funcional del HTML original ni una asignación real controlada.
+
+
+## Seguimiento de Alega Player desde el Ordenador Central
+
+El cargador incorpora un panel flotante **Alega Player · Registros**. Tras iniciar sesión como preparador permite seleccionar un jugador y consultar sus tareas, estado de ejecución, detalle de series, comentarios, molestias e incidencias. El panel es de solo lectura y actualiza la vista al recibir cambios Realtime mientras está abierto; al cerrarlo libera la suscripción. No modifica tareas ni registros.
+
+Prueba de navegador del panel:
+
+```bash
+node --test integracion/browser/central-player-panel.browser.test.cjs
+```
