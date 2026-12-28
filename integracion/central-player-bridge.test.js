@@ -133,12 +133,18 @@ test("reutiliza automáticamente el mismo solicitud_id tras un error y reintento
   try {
     const bridge = window.AlegaCentralBridge.crear(sync);
     const input = {
-      hoja: { id: "hoja-1", name: "Fuerza", rows: [{ e: "Sentadilla" }] },
+      hoja: { id: "hoja-1", data: { model: "plantilla-1", name: "Fuerza", rows: [{ e: "Sentadilla" }] } },
       jugadores: ["j1", "j2"],
       fecha: "2026-12-30"
     };
     await assert.rejects(bridge.enviarHoja(input), /Respuesta de red incierta/);
-    const result = await bridge.enviarHoja(input);
+    // El Artifact crea un ID nuevo en hojas al repetir el clic; el modelo y
+    // el contenido de la prescripción siguen identificando el mismo intento.
+    const reintento = {
+      ...input,
+      hoja: { id: "hoja-2", data: { ...input.hoja.data } }
+    };
+    const result = await bridge.enviarHoja(reintento);
 
     assert.equal(ids.length, 2);
     assert.equal(ids[0], ids[1]);
