@@ -165,8 +165,8 @@ await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
 
 **Límites deliberados de esta fase:**
 - No implementa toda la API de Firestore; las operaciones confirmadas se limitan a las documentadas en este README.
-- Se ha recuperado la definición original de `write(id,data,ok)`: utiliza `db.doc("jugadores/"+id)` y aplica `set` o `delete` según el valor de `data`.
-- No reemplaza aún `window.claude.use("db")`; la integración con el HTML completo requiere validar las funciones originales y el arranque de sesión.
+- La compatibilidad actual supone que `write(id,data,ok)` apunta a `jugadores/id` y que un dato falsy elimina el documento. La definición original completa no está disponible en esta rama; hay que contrastar esa suposición con el HTML original antes de usar escrituras sobre datos reales.
+- El shim permite que `window.claude.use("db")` devuelva el adaptador, pero aún no se ha ejecutado contra el HTML completo. Las firmas y semánticas de `put()` y `write()` deben verificarse con el original antes de habilitar escrituras reales.
 - Lectura, escritura, borrado y suscripciones Realtime ya cuentan con permisos y configuración en Supabase; las operaciones de escritura y borrado quedan limitadas a preparadores mediante RLS.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
