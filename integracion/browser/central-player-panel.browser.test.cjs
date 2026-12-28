@@ -14,7 +14,7 @@ window.currentTasks=[{
  id:"tarea-1",fecha:"2026-12-29",nombre:"Fuerza A",cancelada:false,
  ejercicios:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90,tempo:"3-1-1"}]}],
  registro:{estado:"completada",series:[{orden:0,serie:1,realizado:true,kg:80,reps:8,rir:2}],
- comentario:"Bien",molestias:"Tirantez leve",motivo:"",plan:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90}]}]}
+ comentario:"Bien",molestias:"Tirantez leve",motivo:"",plan:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90,tempo:"3-1-1"}]}]}
 },{
  id:"tarea-2",fecha:"2026-12-30",nombre:"Fuerza B",cancelada:false,
  ejercicios:[{ejercicio:"Peso muerto",series:[{kg:100,reps:5,rir:3}]}],
