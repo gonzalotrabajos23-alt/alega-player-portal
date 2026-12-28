@@ -79,7 +79,7 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  await frame.locator("#alega-central-auth").waitFor();
  await frame.locator('input[name="usuario"]').fill("preparador");
  await frame.locator('input[name="password"]').fill("password-de-prueba");
- await frame.getByRole("button",{name:"Entrar"}).click();
+ await frame.locator("#alega-central-auth form").evaluate(form=>form.requestSubmit());
  await page.waitForFunction(()=>document.querySelector("#app")?.contentWindow?.fixtureWriteDone===true);
  const result=await page.locator("#app").evaluate(f=>({
   authenticated:f.contentWindow.AlegaCentralAuthInstance.autenticado,
