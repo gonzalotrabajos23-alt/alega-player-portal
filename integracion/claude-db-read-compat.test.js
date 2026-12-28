@@ -180,11 +180,16 @@ function fakeWriteSupabase(profile = {
             docs.set(row.coleccion + "/" + row.id, row);
             return q;
           },
+          delete() { q.deleting = true; return q; },
           select() { return q; },
           eq(key, value) { filters[key] = value; return q; },
           async maybeSingle() {
             if (q.row) return { data: { coleccion: q.row.coleccion, id: q.row.id, updated_at: q.row.updated_at }, error: null };
             return { data: docs.get(filters.coleccion + "/" + filters.id) || null, error: null };
+          },
+          then(resolve) {
+            if (q.deleting) docs.delete(filters.coleccion + "/" + filters.id);
+            resolve({ data: null, error: null });
           }
         };
         return q;
@@ -263,4 +268,29 @@ test("doc(id).set con merge conserva los campos no enviados", async () => {
   const doc = await ref.get();
   assert.equal(doc.data().name, "Fuerza");
   assert.deepEqual(doc.data().rows, [2]);
+});
+
+
+test("put(path, null) elimina el documento como en el Artifact original", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  await db.put("jugadores/j-10", { nom: "Temporal" });
+  const result = await db.put("jugadores/j-10", null, "Eliminado.");
+
+  assert.equal(result.deleted, true);
+  assert.equal(result.coleccion, "jugadores");
+  assert.equal(sb.writes.length, 1);
+  const doc = await db.collection("jugadores").doc("j-10").get();
+  assert.equal(doc.exists, false);
+});
+
+test("doc(id).delete elimina un documento", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("hojas").doc("h-delete");
+  await ref.set({ name: "Temporal" });
+  const result = await ref.delete();
+
+  assert.equal(result.deleted, true);
+  assert.equal((await ref.get()).exists, false);
 });
