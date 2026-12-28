@@ -1,0 +1,95 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "../..");
+const files = {
+  "/integracion/cargar-ordenador-central.html": "cargar-ordenador-central.html",
+  "/integracion/claude-db-read-compat.js": "claude-db-read-compat.js",
+  "/integracion/alega-sync.js": "alega-sync.js",
+  "/integracion/central-player-bridge.js": "central-player-bridge.js",
+  "/integracion/central-auth.js": "central-auth.js"
+};
+const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><body><main>Prueba de autenticación</main><script>(async()=>{try{const db=await window.claude.use("db");await db.put("hojas/browser-auth-test",{name:"Guardado de prueba",rows:[]},"Guardado.");window.fixtureWriteDone=true;}catch(e){window.fixtureWriteError=e.message;}})();</script></body></html>';
+
+const mockSupabase = `
+window.__writes=[];
+window.supabase={createClient:function(){
+ const user={id:"staff-browser-test"};
+ const profile={rol:"preparador",activo:true,debe_cambiar_password:false,recovery_required:false,op_id:null};
+ const client={
+  auth:{
+   async getSession(){return {data:{session:null},error:null};},
+   async getUser(){return {data:{user},error:null};},
+   async signInWithPassword(){return {data:{user,session:{access_token:"test-token"}},error:null};},
+   async signOut(){return {error:null};}
+  },
+  from:function(table){
+   let row=null,filters={},mode="read";
+   const q={
+    select(){return q;},
+    eq(k,v){filters[k]=v;return q;},
+    order(){return q;},
+    upsert(value){row=value;mode="write";window.__writes.push(value);return q;},
+    async maybeSingle(){
+     if(table==="perfiles")return {data:profile,error:null};
+     if(table==="docs"&&mode==="write")return {data:{coleccion:row.coleccion,id:row.id,updated_at:row.updated_at},error:null};
+     return {data:null,error:null};
+    },
+    then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);},
+    delete(){mode="delete";return q;}
+   };
+   return q;
+  },
+  channel:function(){const ch={on(){return ch;},subscribe(cb){queueMicrotask(()=>cb("SUBSCRIBED"));return ch;}};return ch;},
+  async removeChannel(){return "ok";}
+ };
+ return client;
+}};
+`;
+
+test("autentica un preparador y ejecuta una escritura mediante el shim original", async t => {
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/index.html"){
+   res.writeHead(200,{"content-type":"text/html; charset=utf-8"});
+   return res.end(fs.readFileSync(path.join(root,"index.html")));
+  }
+  const rel=files[req.url];
+  if(rel){
+   res.writeHead(200,{"content-type":rel.endsWith(".html")?"text/html; charset=utf-8":"application/javascript; charset=utf-8"});
+   return res.end(fs.readFileSync(path.join(root,"integracion",rel)));
+  }
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve));});
+ const page=await browser.newPage();
+ const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.fulfill({status:200,contentType:"application/javascript",body:mockSupabase}));
+ await page.goto("http://127.0.0.1:"+server.address().port+"/integracion/cargar-ordenador-central.html");
+ await page.locator("#htmlFile").setInputFiles({name:"central-auth-fixture.html",mimeType:"text/html",buffer:Buffer.from(fixture)});
+ await page.getByRole("button",{name:"Cargar ordenador central"}).click();
+ const frame=page.frameLocator("#app");
+ await frame.locator("#alega-central-auth").waitFor();
+ await frame.locator('input[name="usuario"]').fill("preparador");
+ await frame.locator('input[name="password"]').fill("password-de-prueba");
+ await frame.getByRole("button",{name:"Entrar"}).click();
+ await page.waitForFunction(()=>document.querySelector("#app")?.contentWindow?.fixtureWriteDone===true);
+ const result=await page.locator("#app").evaluate(f=>({
+  authenticated:f.contentWindow.AlegaCentralAuthInstance.autenticado,
+  writes:f.contentWindow.__writes,
+  error:f.contentWindow.fixtureWriteError
+ }));
+ assert.equal(result.authenticated,true);
+ assert.equal(result.error,undefined);
+ assert.equal(result.writes.length,1);
+ assert.equal(result.writes[0].coleccion,"hojas");
+ assert.equal(result.writes[0].id,"browser-auth-test");
+ assert.deepEqual(errors,[]);
+});
