@@ -94,6 +94,17 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(result.writes.length,1);
  assert.equal(result.writes[0].coleccion,"hojas");
  assert.equal(result.writes[0].id,"browser-auth-test");
+ await page.locator("#app").evaluate(f=>{
+  f.contentWindow.alegaSync.obtenerJugadores=async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}];
+  f.contentWindow.alegaCentralBridge={
+   async consultar(){return [{id:"tarea-panel",fecha:"2026-12-29",nombre:"Fuerza panel",ejercicios:[{ejercicio:"Sentadilla"}],registro:{estado:"completada",series:[],comentario:"Integración visible"}}];},
+   async escuchar(){return ()=>{};}
+  };
+ });
+ const panel=page.frameLocator("#app").locator("#alega-player-monitor");
+ await panel.locator("button.launcher").click();
+ await panel.getByRole("combobox").selectOption("jugador-panel");
+ await panel.getByText("Integración visible").waitFor();
  const sent=await page.locator("#app").evaluate(async f=>{
   return await f.contentWindow.alegaCentralBridge.enviarHoja({
    hoja:{id:"hoja-browser",name:"Fuerza test",rows:[
