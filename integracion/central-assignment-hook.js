@@ -29,6 +29,15 @@
         return original.call(this, event);
       }
 
+      const idsEsperados = new Set(
+        [...document.querySelectorAll('#who input[type="checkbox"]:checked')]
+          .map(input => String(input.value || "").trim())
+          .filter(Boolean)
+      );
+      if (!idsEsperados.size) {
+        return original.call(this, event);
+      }
+
       let anteriores;
       try {
         anteriores = await sync.obtenerPlantillas({ coleccion: "hojas" });
@@ -53,15 +62,17 @@
       }
 
       try {
-        // El Artifact original puede lanzar put() sin await. Esperamos a que
-        // sus escrituras asíncronas aparezcan en Supabase antes de comparar.
+        // Aísla las hojas de los jugadores marcados en #who. Así no se envían
+        // documentos creados en paralelo por otra acción o por otro jugador.
         const idsPrevios = new Set(anteriores.map(x => x.id));
         let nuevas = [];
         let cantidadAnterior = -1;
         let lecturasEstables = 0;
         for (let intento = 0; intento < 30; intento++) {
           const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
-          const actuales = despues.filter(x => !idsPrevios.has(x.id));
+          const actuales = despues.filter(x =>
+            !idsPrevios.has(x.id) && idsEsperados.has(String(x?.data?.pid || ""))
+          );
           if (actuales.length > 0) {
             nuevas = actuales;
             if (actuales.length === cantidadAnterior) lecturasEstables++;
@@ -69,9 +80,11 @@
               cantidadAnterior = actuales.length;
               lecturasEstables = 0;
             }
-            // El Artifact puede guardar una hoja por jugador con varias
-            // escrituras fire-and-forget. Esperamos a que el lote se estabilice
-            // para no enviar solo la primera que confirme Supabase.
+            // La asignación original procesa secuencialmente los jugadores.
+            // Terminamos en cuanto aparece una hoja nueva para cada selección;
+            // si alguna escritura falla, el límite permite informar del parcial.
+            const pidsEncontrados = new Set(actuales.map(x => String(x.data.pid)));
+            if ([...idsEsperados].every(pid => pidsEncontrados.has(pid))) break;
             if (lecturasEstables >= 4) break;
           }
           await new Promise(resolve => setTimeout(resolve, 150));
