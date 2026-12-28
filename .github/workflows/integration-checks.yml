@@ -22,5 +22,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check JavaScript syntax
+        run: for file in integracion/*.js; do node --check "$file"; done
       - name: Run integration adapter tests
         run: node --test integracion/*.test.js
