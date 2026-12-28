@@ -79,6 +79,7 @@
       window.alegaSupabase = sb;
       overlay.hidden = true;
       resolver(sb);
+      window.dispatchEvent(new Event("alega:central-authenticated"));
       return sb;
     }
 
