@@ -115,7 +115,7 @@ const parar = await window.alegaCentralBridge.escuchar(evento => {
 });
 ```
 
-La asignación conserva el mismo `solicitud_id` para los reintentos si se reutiliza el identificador devuelto; el portal evita duplicados por jugador y solicitud. El puente no asigna automáticamente al guardar una hoja: la llamada debe vincularse a una acción explícita de asignación en la interfaz.
+La asignación genera y conserva automáticamente un `solicitud_id` en `sessionStorage` mientras el resultado sea incierto; un reintento de la misma hoja, fecha y selección reutiliza ese ID. Tras confirmarse, elimina la clave pendiente. El portal evita duplicados por jugador y solicitud. El puente no asigna automáticamente al guardar una hoja: la llamada debe vincularse a una acción explícita de asignación en la interfaz.
 
 ## Compatibilidad de datos del Ordenador Central
 
