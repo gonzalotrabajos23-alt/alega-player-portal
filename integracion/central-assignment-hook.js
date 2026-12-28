@@ -1,0 +1,92 @@
+/* Conecta el botón explícito «Asignar» del Ordenador Central con Alega Player.
+ * El Artifact conserva su guardado original; solo las hojas nuevas creadas por
+ * ese clic se envían como tareas, una por jugador (pid).
+ */
+(() => {
+  "use strict";
+
+  function instalar() {
+    const boton = document.getElementById("assign");
+    if (!boton || boton.dataset.alegaPlayerHook === "1" || typeof boton.onclick !== "function") return;
+    const original = boton.onclick;
+    boton.dataset.alegaPlayerHook = "1";
+
+    let estado = document.getElementById("alega-player-sync-status");
+    if (!estado) {
+      estado = document.createElement("p");
+      estado.id = "alega-player-sync-status";
+      estado.setAttribute("role", "status");
+      estado.setAttribute("aria-live", "polite");
+      estado.style.cssText = "margin:8px 0;padding:8px 10px;border-radius:6px;font:13px system-ui;color:inherit;background:rgba(127,127,127,.12)";
+      boton.insertAdjacentElement("afterend", estado);
+    }
+
+    boton.onclick = async function (event) {
+      const sync = window.alegaSync;
+      const bridge = window.alegaCentralBridge;
+      if (!sync?.obtenerPlantillas || !bridge?.enviarHoja) {
+        estado.textContent = "Alega Player no está conectado. Inicia sesión como preparador y vuelve a asignar.";
+        return original.call(this, event);
+      }
+
+      let anteriores;
+      try {
+        anteriores = await sync.obtenerPlantillas({ coleccion: "hojas" });
+      } catch (error) {
+        estado.textContent = "No se pudo preparar la sincronización: " + (error.message || "error de lectura");
+        return;
+      }
+
+      let resultadoOriginal;
+      try {
+        resultadoOriginal = original.call(this, event);
+        if (resultadoOriginal && typeof resultadoOriginal.then === "function") await resultadoOriginal;
+      } catch (error) {
+        estado.textContent = "No se completó la asignación del ordenador central: " + (error.message || "error");
+        return;
+      }
+
+      try {
+        const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
+        const idsPrevios = new Set(anteriores.map(x => x.id));
+        const nuevas = despues.filter(x => !idsPrevios.has(x.id));
+        if (!nuevas.length) {
+          estado.textContent = "No se han detectado nuevas hojas asignadas.";
+          return;
+        }
+
+        let enviadas = 0;
+        const fallos = [];
+        for (const item of nuevas) {
+          const hoja = item?.data;
+          if (!hoja || typeof hoja.pid !== "string" || !hoja.pid.trim()) {
+            fallos.push("Hoja " + item.id + ": falta el identificador del jugador.");
+            continue;
+          }
+          try {
+            await bridge.enviarHoja({
+              hoja: { id: item.id, data: hoja },
+              jugadores: [hoja.pid],
+              fecha: hoja.f,
+              tipo: "Fuerza"
+            });
+            enviadas++;
+          } catch (error) {
+            fallos.push((hoja.name || item.id) + ": " + (error.message || "no se pudo enviar"));
+          }
+        }
+
+        if (fallos.length) {
+          estado.textContent = "Guardadas en el ordenador central. Enviadas a Alega Player: " + enviadas + "/" + nuevas.length + ". " + fallos.join(" | ");
+        } else {
+          estado.textContent = "Asignación guardada y enviada a Alega Player: " + enviadas + " jugador(es).";
+        }
+      } catch (error) {
+        estado.textContent = "La asignación se guardó, pero no se pudo sincronizar: " + (error.message || "error");
+      }
+    };
+  }
+
+  if (document.readyState === "complete") instalar();
+  else window.addEventListener("load", instalar, { once: true });
+})();
