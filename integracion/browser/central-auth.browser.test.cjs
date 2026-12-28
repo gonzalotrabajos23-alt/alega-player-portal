@@ -13,7 +13,8 @@ const files = {
   "/integracion/alega-sync.js": "alega-sync.js",
   "/integracion/central-player-bridge.js": "central-player-bridge.js",
   "/integracion/central-auth.js": "central-auth.js",
-  "/integracion/central-assignment-hook.js": "central-assignment-hook.js"
+  "/integracion/central-assignment-hook.js": "central-assignment-hook.js",
+  "/integracion/central-player-panel.js": "central-player-panel.js"
 };
 const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><body><main>Prueba de autenticación</main><script>(async()=>{try{const db=await window.claude.use("db");await db.doc("hojas/browser-auth-test").set({name:"Guardado de prueba",rows:[]});window.fixtureWriteDone=true;}catch(e){window.fixtureWriteError=e.message;}})();</script></body></html>';
 
