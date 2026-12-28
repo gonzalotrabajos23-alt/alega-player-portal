@@ -151,3 +151,35 @@ test("reutiliza automáticamente el mismo solicitud_id tras un error y reintento
     else global.crypto = previousCrypto;
   }
 });
+
+
+test("rechaza selección de jugadores vacía antes de generar la clave de reintento", async () => {
+  const sync = {
+    async enviarTarea() { throw new Error("No debe intentar enviar."); },
+    async obtenerTareas() { return []; },
+    async obtenerRegistros() { return []; },
+    async cancelarTarea() {},
+    async escucharCambios() {}
+  };
+  const bridge = window.AlegaCentralBridge.crear(sync);
+  await assert.rejects(bridge.enviarHoja({
+    hoja: { id: "h1", rows: [{ e: "Sentadilla" }] },
+    fecha: "2026-12-29"
+  }), /Selecciona al menos un jugador válido/);
+});
+
+test("rechaza jugadores duplicados antes de enviar", async () => {
+  const sync = {
+    async enviarTarea() { throw new Error("No debe intentar enviar."); },
+    async obtenerTareas() { return []; },
+    async obtenerRegistros() { return []; },
+    async cancelarTarea() {},
+    async escucharCambios() {}
+  };
+  const bridge = window.AlegaCentralBridge.crear(sync);
+  await assert.rejects(bridge.enviarHoja({
+    hoja: { id: "h1", rows: [{ e: "Sentadilla" }] },
+    jugadores: ["j1", "j1"],
+    fecha: "2026-12-29"
+  }), /jugadores duplicados/);
+});
