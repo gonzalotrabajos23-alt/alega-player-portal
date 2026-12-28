@@ -73,11 +73,28 @@
         const [label,kind] = estado(tarea), reg = tarea.registro || {};
         const series = Array.isArray(reg.series) ? reg.series : [];
         const ejercicios = Array.isArray(reg.plan) && reg.plan.length ? reg.plan : (tarea.ejercicios || []);
-        const resumen = series.map(s => {
+        const porSerie = new Map(series.map(s => [Number(s.orden)+":"+Number(s.serie),s]));
+        const formato = s => [
+          s?.kg != null && s.kg !== "" ? s.kg+" kg" : null,
+          s?.reps != null && s.reps !== "" ? s.reps+" rep" : null,
+          s?.rir != null && s.rir !== "" ? "RIR "+s.rir : null,
+          s?.segs != null && s.segs !== "" ? s.segs+" s" : null,
+          s?.rest != null && s.rest !== "" ? "descanso "+s.rest+" s" : null
+        ].filter(Boolean).join(" · ");
+        const resumen = ejercicios.flatMap((ejercicio,i) =>
+          (Array.isArray(ejercicio.series) ? ejercicio.series : []).map((prevista,k) => {
+            const real = porSerie.get(i+":"+(k+1));
+            const estadoSerie = !real || real.realizado == null ? "pendiente" : real.realizado ? "hecha" : "no hecha";
+            const previsto = formato(prevista);
+            const valores = formato(real);
+            return '<div class="line"><b>'+escape(ejercicio.ejercicio || ("Ejercicio "+(i+1)))+' · serie '+(k+1)+'</b>: '+escape(estadoSerie)+
+              (previsto?"<br><span class=\\"muted\\">Previsto: "+escape(previsto)+"</span>":"")+
+              (valores?"<br><span class=\\"muted\\">Real: "+escape(valores)+"</span>":"")+
+              (real?.motivo?"<br><span class=\\"muted\\">Motivo: "+escape(real.motivo)+"</span>":"")+'</div>';
+          })
+        ).join("") || series.map(s => {
           const nombre = ejercicios[s.orden]?.ejercicio || ("Ejercicio " + (Number(s.orden ?? 0)+1));
-          const hecha = s.realizado === true ? "hecha" : s.realizado === false ? "no hecha" : "sin marcar";
-          const valores = [s.kg != null ? s.kg+" kg" : null,s.reps != null ? s.reps+" rep" : null,s.rir != null ? "RIR "+s.rir : null].filter(Boolean).join(" · ");
-          return '<div class="line"><b>'+escape(nombre)+' · serie '+escape(s.serie)+'</b>: '+escape(hecha)+(valores?" — "+escape(valores):"")+(s.motivo?" · Motivo: "+escape(s.motivo):"")+'</div>';
+          return '<div class="line"><b>'+escape(nombre)+' · serie '+escape(s.serie)+'</b>: '+escape(s.realizado === false ? "no hecha" : s.realizado === true ? "hecha" : "sin marcar")+(formato(s)?" — "+escape(formato(s)):"")+(s.motivo?" · Motivo: "+escape(s.motivo):"")+'</div>';
         }).join("");
         const bloque = (titulo,valor) => valor ? '<div class="section"><div class="muted">'+titulo+'</div><div class="line">'+escape(valor)+'</div></div>' : "";
         return '<article class="task"><h3>'+escape(fecha(tarea.fecha))+' · '+escape(tarea.nombre||"Sesión")+'</h3>'+
