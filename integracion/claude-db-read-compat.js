@@ -155,6 +155,15 @@
       });
     }
 
+    function doc(path) {
+      if (typeof path !== "string") throw new Error("La ruta del documento no es válida.");
+      const partes = path.split("/");
+      if (partes.length !== 2 || !partes[1]?.trim()) {
+        throw new Error("La ruta debe tener el formato coleccion/id.");
+      }
+      return referenciaDocumento(validarColeccion(partes[0]), partes[1]);
+    }
+
     function coleccion(nombre) {
       validarColeccion(nombre);
 
@@ -227,7 +236,7 @@
       return consulta();
     }
 
-    return Object.freeze({ collection: coleccion, put, write, comprobarStaff });
+    return Object.freeze({ collection: coleccion, doc, put, write, comprobarStaff });
   }
 
   window.AlegaDbCompat = Object.freeze({ crear });
