@@ -95,7 +95,8 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(result.writes[0].coleccion,"hojas");
  assert.equal(result.writes[0].id,"browser-auth-test");
  await page.locator("#app").evaluate(f=>{
-  f.contentWindow.alegaSync.obtenerJugadores=async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}];
+  const sync=f.contentWindow.alegaSync;
+  f.contentWindow.alegaSync={...sync,obtenerJugadores:async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}]};
   const bridge=f.contentWindow.alegaCentralBridge;
   f.contentWindow.alegaCentralBridge={
    ...bridge,
