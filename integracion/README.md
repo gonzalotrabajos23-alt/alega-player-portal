@@ -18,6 +18,16 @@ const sync = window.AlegaSync.crear(sb);
 await sync.comprobarConexion();
 ```
 
+## Catálogos disponibles
+
+```js
+const jugadores = await sync.obtenerJugadores();
+const hojas = await sync.obtenerPlantillas({ coleccion: "hojas" });
+const modelos = await sync.obtenerPlantillas({ coleccion: "modelos" });
+```
+
+Las fichas devuelven el ID real de jugador utilizado por `tareas.jugador_id`, nombre y dorsal.
+
 ## Envío de una hoja existente
 
 El adaptador admite las filas de plantilla que ya consume Alega Player:
