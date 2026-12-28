@@ -237,3 +237,95 @@ test("rechaza identificadores duplicados o no textuales", async () => {
   await assert.rejects(api.enviarTarea({ ...base, jugadores: ["j1", "j1"] }), /jugadores duplicados/);
   await assert.rejects(api.enviarTarea({ ...base, jugadores: [null] }), /deben ser textos/);
 });
+
+
+function fakeTaskWriteStaff(existingRows = []) {
+  const state = { writes: [], rows: existingRows };
+  return {
+    state,
+    auth: {
+      async getUser() { return { data: { user: { id: "staff-1" } }, error: null }; }
+    },
+    from(table) {
+      if (table === "perfiles") {
+        const q = {
+          select() { return q; },
+          eq() { return q; },
+          async maybeSingle() {
+            return { data: {
+              rol: "preparador", activo: true,
+              debe_cambiar_password: false, recovery_required: false, op_id: null
+            }, error: null };
+          }
+        };
+        return q;
+      }
+      if (table !== "tareas") throw new Error("Tabla inesperada: " + table);
+      let mode = "write";
+      const q = {
+        upsert(rows, options) {
+          state.writes.push({ rows, options });
+          mode = "write";
+          return q;
+        },
+        select() { mode = "read"; return q; },
+        eq(column, value) {
+          if (mode === "read" && column === "solicitud_id") {
+            state.filter = value;
+          }
+          return q;
+        },
+        then(resolve, reject) {
+          if (mode === "write") {
+            if (!state.rows.length) state.rows = state.writes.at(-1).rows;
+            return Promise.resolve({ error: null }).then(resolve, reject);
+          }
+          return Promise.resolve({
+            data: state.rows.filter(row => row.solicitud_id === state.filter),
+            error: null
+          }).then(resolve, reject);
+        }
+      };
+      return q;
+    }
+  };
+}
+
+test("confirma un reintento idempotente solo si el contenido coincide", async () => {
+  const sb = fakeTaskWriteStaff();
+  const api = window.AlegaSync.crear(sb);
+  const input = {
+    jugadores: ["j1"],
+    nombre: "Fuerza",
+    fecha: "2026-12-29",
+    tipo: "Fuerza",
+    observaciones: "Control técnico",
+    ejercicios: [{ bloque: "Principal", ejercicio: "Sentadilla", series: [{ reps: "5", kg: "80" }] }],
+    solicitud_id: "33333333-3333-4333-8333-333333333333"
+  };
+  const result = await api.enviarTarea(input);
+  assert.equal(result.confirmada, true);
+  assert.deepEqual(result.jugadores, ["j1"]);
+  assert.equal(sb.state.writes.length, 1);
+});
+
+test("rechaza reutilizar un solicitud_id con una sesión diferente", async () => {
+  const requestId = "44444444-4444-4444-8444-444444444444";
+  const sb = fakeTaskWriteStaff([{
+    solicitud_id: requestId,
+    jugador_id: "j1",
+    tipo: "Fuerza",
+    nombre: "Sesión antigua",
+    fecha: "2026-12-28",
+    observaciones: "",
+    ejercicios: [{ ejercicio: "Press banca", series: [] }]
+  }]);
+  const api = window.AlegaSync.crear(sb);
+  await assert.rejects(api.enviarTarea({
+    jugadores: ["j1"],
+    nombre: "Sesión nueva",
+    fecha: "2026-12-29",
+    ejercicios: [{ ejercicio: "Sentadilla", series: [] }],
+    solicitud_id: requestId
+  }), /ya existe con otra sesión/);
+});
