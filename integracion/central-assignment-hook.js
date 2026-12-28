@@ -57,10 +57,23 @@
         // sus escrituras asíncronas aparezcan en Supabase antes de comparar.
         const idsPrevios = new Set(anteriores.map(x => x.id));
         let nuevas = [];
+        let cantidadAnterior = -1;
+        let lecturasEstables = 0;
         for (let intento = 0; intento < 30; intento++) {
           const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
-          nuevas = despues.filter(x => !idsPrevios.has(x.id));
-          if (nuevas.length) break;
+          const actuales = despues.filter(x => !idsPrevios.has(x.id));
+          if (actuales.length > 0) {
+            nuevas = actuales;
+            if (actuales.length === cantidadAnterior) lecturasEstables++;
+            else {
+              cantidadAnterior = actuales.length;
+              lecturasEstables = 0;
+            }
+            // El Artifact puede guardar una hoja por jugador con varias
+            // escrituras fire-and-forget. Esperamos a que el lote se estabilice
+            // para no enviar solo la primera que confirme Supabase.
+            if (lecturasEstables >= 4) break;
+          }
           await new Promise(resolve => setTimeout(resolve, 150));
         }
         if (!nuevas.length) {
