@@ -17,7 +17,7 @@
 
     function claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones }) {
       return "alega-central-pending:" + JSON.stringify({
-        hoja: hoja.id || hoja.name || hoja.f || "",
+        hoja: hoja.model || hoja.id || hoja.name || hoja.f || "",
         rows: hoja.rows,
         jugadores: [...jugadores].sort(),
         fecha, tipo, observaciones
