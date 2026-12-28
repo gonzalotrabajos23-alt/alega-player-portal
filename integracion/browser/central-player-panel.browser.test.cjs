@@ -47,6 +47,9 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
  assert.match(visible,/80 kg/);
  assert.match(visible,/8 rep/);
  assert.match(visible,/RIR 2/);
+ assert.match(visible,/Previsto: 70 kg/);
+ assert.match(visible,/Real: 80 kg/);
+ assert.match(visible,/descanso 90 s/);
  assert.match(visible,/Tirantez leve/);
  await page.evaluate(()=>{
   window.currentTasks[0].registro.comentario="Actualizado por Realtime";
