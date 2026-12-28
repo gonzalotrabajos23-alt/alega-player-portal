@@ -95,8 +95,14 @@
     // Shim de compatibilidad para que el HTML original pueda seguir pidiendo
     // window.claude.use("db") sin cambiar su lógica de datos.
     const downloads = Object.freeze({
-      save(filename, content, mime = "application/octet-stream") {
-        const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+      save(file, content, mime = "application/octet-stream") {
+        // La API original de Claude usa save({filename, data}).
+        const filename = file && typeof file === "object" ? file.filename : file;
+        const payload = file && typeof file === "object" ? file.data : content;
+        const type = file && typeof file === "object"
+          ? (payload instanceof Blob ? payload.type : (String(filename || "").endsWith(".json") ? "application/json" : mime))
+          : mime;
+        const blob = payload instanceof Blob ? payload : new Blob([payload ?? ""], { type });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
