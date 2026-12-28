@@ -116,11 +116,24 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  let pdfContent="";
  for await (const chunk of pdfStream) pdfContent+=chunk.toString("utf8");
  assert.equal(pdfContent,"%PDF-test");
- const mcpError=await page.locator("#app").evaluate(async f=>{
-  try { const mcp=await f.contentWindow.claude.use("mcp"); await mcp.callTool("Google Sheets","get_values",{}); return ""; }
-  catch(error) { return error.message; }
+ await page.locator("#app").evaluate(f=>{
+  f.contentWindow.__mcpPromise=f.contentWindow.claude.use("mcp").then(mcp=>
+   mcp.callTool("Google Sheets","get_values",{
+    spreadsheetId:"1qHNV9HE6L1FrA_ldLUjV8YILUJwjO9XHypCYtngj_BI",
+    range:"'RPE Alega'!A:H"
+   })
+  );
  });
- assert.match(mcpError,/Google Sheets/);
+ const importDialog=page.frameLocator("#app").locator("#alega-sheets-import");
+ await importDialog.getByRole("heading",{name:"Importar bienestar desde Google Sheets"}).waitFor();
+ await importDialog.locator("textarea").fill("28/12/2026\\tJugador Panel\\t7\\t6\\t5\\tSí\\tPiernas\\t35\\n29/12/2026\\tJugador Panel\\t8\\t7\\t6\\tNo\\tGeneral\\t40");
+ await importDialog.getByRole("button",{name:"Importar datos"}).click();
+ const mcpResult=await page.locator("#app").evaluate(async f=>await f.contentWindow.__mcpPromise);
+ const imported=JSON.parse(mcpResult.payload);
+ assert.equal(imported.values.length,2);
+ assert.equal(imported.values[0][0],"28/12/2026");
+ assert.equal(imported.values[0][5],"Sí");
+ assert.equal(imported.values[1][7],"40");
  await page.locator("#app").evaluate(f=>{
   const sync=f.contentWindow.alegaSync;
   f.contentWindow.alegaSync={...sync,obtenerJugadores:async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}]};
