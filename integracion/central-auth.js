@@ -42,7 +42,7 @@
         <button type="submit">Entrar</button>
         <p role="status" aria-live="polite"></p>
       </form>`;
-    document.body.append(overlay);
+    (document.body || document.documentElement).append(overlay);
     const form = overlay.querySelector("form");
     const status = overlay.querySelector("[role=status]");
     const button = form.querySelector("button");
