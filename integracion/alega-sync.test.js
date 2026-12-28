@@ -37,7 +37,7 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
       obs: "Controlar la bajada",
       series: [
         { reps: "4", rir: "2", kg: "80", segs: "", rest: "120" },
-        { reps: "4", rir: "2", kg: "85", segs: "", rest: "120" }
+        { reps: "4", rir: "2", kg: "85", segs: "", rest: "120", tempo: "" }
       ]
     },
     {
