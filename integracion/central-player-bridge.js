@@ -8,21 +8,56 @@
     if (!sync?.enviarTarea || !sync?.obtenerTareas || !sync?.obtenerRegistros) {
       throw new Error("El puente necesita una instancia válida de AlegaSync.");
     }
+    const pendientes = new Map();
+
+    function uuid() {
+      if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+      throw new Error("Este navegador no permite generar identificadores seguros.");
+    }
+
+    function claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones }) {
+      return "alega-central-pending:" + JSON.stringify({
+        hoja: hoja.id || hoja.name || hoja.f || "",
+        rows: hoja.rows,
+        jugadores: [...jugadores].sort(),
+        fecha, tipo, observaciones
+      });
+    }
+
+    function leerPendiente(clave) {
+      try { return sessionStorage.getItem(clave) || pendientes.get(clave) || null; }
+      catch { return pendientes.get(clave) || null; }
+    }
+
+    function guardarPendiente(clave, id) {
+      pendientes.set(clave, id);
+      try { sessionStorage.setItem(clave, id); } catch {}
+    }
+
+    function borrarPendiente(clave) {
+      pendientes.delete(clave);
+      try { sessionStorage.removeItem(clave); } catch {}
+    }
 
     async function enviarHoja({ hoja, jugadores, fecha, tipo = "Fuerza", observaciones = "", solicitud_id } = {}) {
       if (!hoja || !Array.isArray(hoja.rows)) {
         throw new Error("Selecciona una hoja del Ordenador Central con filas.");
       }
       const nombre = hoja.name || hoja.f || "Sesión de fuerza";
-      return sync.enviarTarea({
+      const clave = claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones });
+      const idSolicitud = solicitud_id || leerPendiente(clave) || uuid();
+      if (!solicitud_id) guardarPendiente(clave, idSolicitud);
+      const resultado = await sync.enviarTarea({
         jugadores,
         nombre,
         fecha,
         filas: hoja.rows,
         tipo,
         observaciones,
-        ...(solicitud_id ? { solicitud_id } : {})
+        solicitud_id: idSolicitud
       });
+      if (resultado?.confirmada) borrarPendiente(clave);
+      return resultado;
     }
 
     async function consultar({ jugador_id, desde, hasta } = {}) {
