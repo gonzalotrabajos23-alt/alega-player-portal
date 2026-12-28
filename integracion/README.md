@@ -81,6 +81,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="./integracion/claude-db-read-compat.js"></script>
+<script src="./integracion/alega-sync.js"></script>
 <script src="./integracion/central-auth.js"></script>
 <script>
   window.ALEGA_CENTRAL_CONFIG = {
@@ -93,7 +94,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap también expone `window.alegaSync` para enviar tareas y consultar registros de Alega Player. La exportación local se proporciona mediante `downloads.save`. La conexión a Google Sheets que usaba el runtime de Claude no se simula: sus llamadas fallarán de forma explícita en el portal independiente.
 
 ## Compatibilidad de datos del Ordenador Central
 
