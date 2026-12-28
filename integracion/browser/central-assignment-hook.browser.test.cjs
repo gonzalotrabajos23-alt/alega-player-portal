@@ -56,7 +56,7 @@ test("el botón Asignar envía solo las hojas nuevas, una por jugador", async t 
  page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
  await page.locator("#assign").evaluate(button=>{button.click();button.click();});
- await page.waitForFunction(()=>document.querySelector("#alega-player-sync-status")?.textContent.includes("2 jugador(es)"));
+ await page.waitForFunction(()=>document.querySelector("#alega-player-sync-status")?.textContent.includes("2/2 jugadores seleccionados"));
  const result=await page.evaluate(()=>({
   sent:window.sentTasks,
   originalCalls:window.originalCalls,
