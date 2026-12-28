@@ -58,3 +58,14 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 - Adaptador aislado; no desplegado.
 - No modifica el esquema ni las políticas RLS.
 - Pendiente: integrarlo en el HTML real del Ordenador Central y probar con una tarea de prueba autorizada.
+
+
+## Pruebas locales
+
+Con Node.js instalado, desde la raíz del repositorio:
+
+```bash
+node --test integracion/alega-sync.test.js
+```
+
+Las pruebas usan filas ficticias y no se conectan a Supabase ni modifican datos.
