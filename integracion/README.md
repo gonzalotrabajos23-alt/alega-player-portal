@@ -62,6 +62,10 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 - Pendiente: cargar el HTML real del Artifact desde una copia local y comprobar en navegador sus rutas completas de lectura/escritura. Después, ejecutar una asignación y un registro reales controlados antes de fusionar o desplegar.
 
 
+
+
+Las lecturas completas de colecciones y tablas están paginadas en bloques de 1.000 filas para evitar el límite por respuesta de PostgREST. Las consultas paginadas usan orden estable; se incluyen pruebas con más de 1.000 fichas, plantillas, tareas y registros.
+
 ## Pruebas locales
 
 Con Node.js instalado, desde la raíz del repositorio:
@@ -199,7 +203,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions: **44/44 tests de adaptadores y 4/4 tests de navegador superados**. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
+Última ejecución verificada en GitHub Actions para el commit `512f921`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
 
 Prueba de navegador del panel:
 
