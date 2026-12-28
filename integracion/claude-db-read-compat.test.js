@@ -17,11 +17,13 @@ function fakeSupabase(seed = [], queryError = null) {
         eq(key, value) { state.filters.push([key, value]); return q; },
         order(key) { state.order = key; return q; },
         limit(n) { state.max = n; return q; },
+        range(from, to) { state.range = [from, to]; return q; },
         then(resolve) {
           calls.push(state);
           if (queryError) return resolve({ data: null, error: queryError });
           let rows = seed.filter(row => state.filters.every(([k, v]) => row[k] === v));
           if (state.max !== null) rows = rows.slice(0, state.max);
+          else if (state.range) rows = rows.slice(state.range[0], state.range[1] + 1);
           resolve({ data: rows, error: null });
         }
       };
@@ -306,4 +308,21 @@ test("db.doc(path) reproduce el acceso a documentos del Artifact", async () => {
 
   await ref.delete();
   assert.equal((await ref.get()).exists, false);
+});
+
+
+test("get() recupera colecciones completas aunque superen el límite REST de 1.000 filas", async () => {
+  const seed = Array.from({ length: 1205 }, (_, i) => ({
+    id: "p" + String(i).padStart(4, "0"),
+    coleccion: "jugadores",
+    data: { nom: "Jugador " + i }
+  }));
+  const sb = fakeSupabase(seed);
+  const db = window.AlegaDbCompat.crear(sb);
+  const snap = await db.collection("jugadores").get();
+
+  assert.equal(snap.size, 1205);
+  assert.equal(snap.docs[0].id, "p0000");
+  assert.equal(snap.docs.at(-1).id, "p1204");
+  assert.deepEqual(sb._calls.map(call => call.range), [[0, 999], [1000, 1999]]);
 });
