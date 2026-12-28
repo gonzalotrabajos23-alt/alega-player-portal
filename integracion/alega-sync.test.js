@@ -74,3 +74,82 @@ test("admite filas antiguas con c cuando no existe s", () => {
 test("devuelve una lista vacía si no hay ejercicios", () => {
   assert.deepEqual(sync.convertirFilas([{ b: "Principal" }]), []);
 });
+
+
+function fakeRealtimeStaff() {
+  const handlers = [];
+  let removed = false;
+  return {
+    auth: {
+      async getUser() {
+        return { data: { user: { id: "staff-1" } }, error: null };
+      }
+    },
+    from(table) {
+      if (table !== "perfiles") throw new Error("Tabla inesperada: " + table);
+      const q = {
+        select() { return q; },
+        eq() { return q; },
+        async maybeSingle() {
+          return {
+            data: {
+              rol: "preparador",
+              activo: true,
+              debe_cambiar_password: false,
+              recovery_required: false,
+              op_id: null
+            },
+            error: null
+          };
+        }
+      };
+      return q;
+    },
+    channel() {
+      const ch = {
+        on(type, filter, callback) {
+          handlers.push({ type, filter, callback });
+          return ch;
+        },
+        subscribe(callback) {
+          queueMicrotask(() => callback("SUBSCRIBED"));
+          return ch;
+        }
+      };
+      return ch;
+    },
+    async removeChannel() { removed = true; },
+    emit(table, payload) {
+      handlers.filter(h => h.filter.table === table).forEach(h => h.callback(payload));
+    },
+    handlers,
+    wasRemoved: () => removed
+  };
+}
+
+test("escucharCambios recibe tareas y registros y permite cancelar", async () => {
+  const sb = fakeRealtimeStaff();
+  const api = window.AlegaSync.crear(sb);
+  const eventos = [];
+  const stop = await api.escucharCambios({ onChange: e => eventos.push(e) });
+
+  sb.emit("tareas", { eventType: "INSERT" });
+  sb.emit("registros", { eventType: "UPDATE" });
+  stop();
+  sb.emit("tareas", { eventType: "DELETE" });
+
+  assert.deepEqual(eventos.map(e => [e.tabla, e.payload.eventType]), [
+    ["tareas", "INSERT"],
+    ["registros", "UPDATE"]
+  ]);
+  assert.equal(sb.handlers.length, 2);
+  assert.equal(sb.wasRemoved(), true);
+});
+
+test("escucharCambios solo permite tablas de operación autorizadas", async () => {
+  const api = window.AlegaSync.crear(fakeRealtimeStaff());
+  await assert.rejects(
+    api.escucharCambios({ tablas: ["perfiles"], onChange() {} }),
+    /Solo se pueden escuchar cambios/
+  );
+});
