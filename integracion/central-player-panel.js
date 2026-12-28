@@ -28,7 +28,7 @@
         .task{border:1px solid #dce2e7;border-radius:9px;padding:10px;margin:0 0 10px}
         .task h3{font-size:14px;margin:0 0 4px}
         .status{font-size:12px;font-weight:650}
-        .status.done{color:#18734a}.status.no{color:#a33a32}.status.pending{color:#76551b}
+        .status.done{color:#18734a}.status.no{color:#a33a32}.status.pending{color:#76551b}.status.progress{color:#245f91}
         .section{margin-top:8px;padding-top:7px;border-top:1px solid #edf0f2}
         .line{font-size:12px;margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
         .error{color:#a33a32}
@@ -62,6 +62,7 @@
       if (tarea.cancelada) return ["Cancelada","no"];
       if (tarea.registro?.estado === "completada") return ["Completada","done"];
       if (tarea.registro?.estado === "no_realizada") return ["No realizada","no"];
+      if (tarea.registro?.estado === "en_curso") return ["En curso","progress"];
       return ["Pendiente","pending"];
     };
     function pintar(tareas) {
