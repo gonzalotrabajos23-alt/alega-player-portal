@@ -47,6 +47,13 @@
       if (!hoja || !Array.isArray(filas)) {
         throw new Error("Selecciona una hoja del Ordenador Central con filas.");
       }
+      if (!Array.isArray(jugadores) || jugadores.length === 0 ||
+          jugadores.some(id => typeof id !== "string" || !id.trim())) {
+        throw new Error("Selecciona al menos un jugador válido.");
+      }
+      if (new Set(jugadores).size !== jugadores.length) {
+        throw new Error("La selección contiene jugadores duplicados.");
+      }
       const nombre = datosHoja.name || datosHoja.f || hoja.name || hoja.f || "Sesión de fuerza";
       const clave = claveSolicitud({
         hoja: { ...hoja, rows: filas, name: nombre },
