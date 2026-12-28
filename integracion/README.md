@@ -72,6 +72,12 @@ node --test integracion/*.test.js
 
 Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
 
+## Cargar el HTML original sin volver a copiar el código
+
+Se ha añadido [`cargar-ordenador-central.html`](./cargar-ordenador-central.html). Cuando tengas una copia descargada del Artifact original, se selecciona desde esa página: el cargador incorpora los adaptadores y la autenticación antes de ejecutar el HTML original. No exige pegar el código en el chat ni reconstruir los módulos. El archivo original no se modifica.
+
+La página obtiene la URL y la clave publicable desde el `index.html` del portal Alega Player, evitando mantener una segunda copia de la configuración. El HTML se ejecuta en un iframe del mismo origen; por tanto, carga únicamente el Artifact propio y de confianza.
+
 ## Arranque del Ordenador Central fuera de Claude
 
 `central-auth.js` muestra una pantalla de acceso, valida la cuenta de preparador y crea el cliente Supabase. Tras autenticarse, resuelve `window.claude.use("db")` con `AlegaDbCompat`, por lo que las funciones originales `put()` y `write()` pueden conservarse sin reescribirlas.
