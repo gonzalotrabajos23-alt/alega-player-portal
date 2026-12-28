@@ -59,7 +59,7 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 - La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
 - `authenticated` tiene SELECT/INSERT/UPDATE/DELETE en `docs`; las policies de escritura y borrado exigen `private.es_staff()`.
 - Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
-- Pendiente: integrar el adaptador en el HTML del Ordenador Central, validar el arranque de sesión y contrastar `write(pid,data)` con su implementación original antes de activar la sincronización de producción.
+- Pendiente: incorporar el HTML completo del Ordenador Central a un portal independiente, conectar el inicio de sesión y ejecutar una prueba real controlada de lectura/escritura antes de desplegar.
 
 
 ## Pruebas locales
@@ -96,7 +96,7 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 });
 ```
 
-También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})` y `.update(patch)`. Las actualizaciones parciales implementadas son de primer nivel; no se ha implementado el borrado de documentos. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
+También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})`, `.update(patch)` y `.delete()`. Las actualizaciones parciales implementadas son de primer nivel. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
 
 El puente implementa la API que utiliza el código original: `db.doc("coleccion/id").get()`, `.set(data)`, `.update(patch)` y `.delete()`. También conserva la semántica de `put(path,data,ok)` y `write(id,data,ok)`: ambas escriben con `set` cuando `data` es verdadero y eliminan el documento cuando es falso. `write(id,...)` apunta a `jugadores/id`.
 
@@ -113,10 +113,10 @@ await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
 `put` hace upsert por la clave compuesta `(coleccion,id)`. `write` guarda el documento de `jugadores` cuyo ID se proporciona. Ambas operaciones verifican sesión y perfil de preparador, y RLS vuelve a validar el permiso en la base de datos. El mensaje es opcional; se muestra mediante `onMessage` si se configura al crear el adaptador.
 
 **Límites deliberados de esta fase:**
-- No implementa borrado de documentos ni toda la API de Firestore.
+- No implementa toda la API de Firestore; las operaciones confirmadas se limitan a las documentadas en este README.
 - Se ha recuperado la definición original de `write(id,data,ok)`: utiliza `db.doc("jugadores/"+id)` y aplica `set` o `delete` según el valor de `data`.
 - No reemplaza aún `window.claude.use("db")`; la integración con el HTML completo requiere validar las funciones originales y el arranque de sesión.
-- La lectura inicial funciona con las políticas actuales. La escritura y las notificaciones Realtime requieren aplicar la propuesta SQL de `preparar-supabase.sql`.
+- Lectura, escritura, borrado y suscripciones Realtime ya cuentan con permisos y configuración en Supabase; las operaciones de escritura y borrado quedan limitadas a preparadores mediante RLS.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
 Esta separación permite probar primero lectura y sincronización sin riesgo de alterar las fichas, lesiones, planificación o sesiones actuales.
