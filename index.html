@@ -44,7 +44,7 @@ async function cuentas(){
   const u=el("input","",d);u.value=c?.usuario||j.id.toLowerCase();u.setAttribute("aria-label","Usuario de "+nom);
   const w=el("input","",d);w.placeholder="Contraseña temporal";w.autocomplete="off";w.setAttribute("aria-label","Contraseña temporal de "+nom);
   el("button","Generar",d).onclick=()=>{const a="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";w.value=Array.from(crypto.getRandomValues(new Uint32Array(14)),n=>a[n%a.length]).join("")};
-  const b=(t,accion)=>{const x=el("button",t,d);x.onclick=async()=>{const clave=["crear","restablecer","reactivar"].includes(accion);x.disabled=true;
+  const b=(t,accion)=>{const x=el("button",t,d);x.onclick=async()=>{if(accion==="desactivar"&&!confirm("¿Desactivar la cuenta de "+nom+"? El jugador perderá el acceso hasta que la reactives."))return;const clave=["crear","restablecer","reactivar"].includes(accion);x.disabled=true;
     try{await llamar("gestionar-jugador",{accion,jugador_id:j.id,cuenta:c?.id,usuario:u.value,password:clave?w.value:undefined});
      say(clave?"Hecho. Apunta la contraseña de "+nom+" antes de pulsar «Actualizar».":"Hecho: "+nom);if(!clave)await cuentas()}
     
