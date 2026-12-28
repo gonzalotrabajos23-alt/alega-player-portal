@@ -21,7 +21,11 @@
       boton.insertAdjacentElement("afterend", estado);
     }
 
+    let ejecutando = false;
     boton.onclick = async function (event) {
+      if (ejecutando) return;
+      ejecutando = true;
+      try {
       const sync = window.alegaSync;
       const bridge = window.alegaCentralBridge;
       if (!sync?.obtenerPlantillas || !bridge?.enviarHoja) {
@@ -122,6 +126,9 @@
         }
       } catch (error) {
         estado.textContent = "La asignación se guardó, pero no se pudo sincronizar: " + (error.message || "error");
+      }
+      } finally {
+        ejecutando = false;
       }
     };
   }
