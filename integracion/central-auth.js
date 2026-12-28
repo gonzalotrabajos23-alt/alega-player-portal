@@ -1,6 +1,6 @@
 /* Alega Central Auth — acceso Supabase para alojar el Ordenador Central fuera de Claude.
  * Carga después de supabase-js y claude-db-read-compat.js, antes del HTML/JS original.
- * Nunca contiene service_role. El cliente queda sujeto a Auth y RLS.
+ * No incorpora claves privilegiadas. El cliente queda sujeto a Auth y RLS.
  */
 (() => {
   "use strict";
