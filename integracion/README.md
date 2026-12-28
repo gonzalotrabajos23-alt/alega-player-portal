@@ -105,7 +105,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude. La prueba de navegador incluye tabuladores, saltos CRLF y comillas escapadas.
 
 ## Enviar una hoja y consultar su ejecución
 
@@ -203,7 +203,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit `ffbb4dbc`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
+Última ejecución verificada en GitHub Actions para el commit `e56c883e`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
 
 Prueba de navegador del panel:
 
