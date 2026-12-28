@@ -8,7 +8,7 @@ begin;
 
 -- Los GRANT habilitan el acceso a través de Data API; RLS sigue limitando
 -- qué filas puede escribir cada usuario. Solo preparadores pasan private.es_staff().
-grant select, insert, update on table public.docs to authenticated;
+grant select, insert, update, delete on table public.docs to authenticated;
 
 -- La suscripción de docs filtra por coleccion; FULL permite que DELETE
 -- incluya esa columna antigua y que Realtime pueda aplicar el filtro.
@@ -35,6 +35,16 @@ begin
       on public.docs for update to authenticated
       using (private.es_staff())
       with check (private.es_staff());
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'docs'
+      and policyname = 'docs_staff_delete'
+  ) then
+    create policy docs_staff_delete
+      on public.docs for delete to authenticated
+      using (private.es_staff());
   end if;
 
 end
