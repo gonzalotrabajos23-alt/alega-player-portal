@@ -30,7 +30,7 @@
       const bridge = window.alegaCentralBridge;
       if (!sync?.obtenerPlantillas || !bridge?.enviarHoja) {
         estado.textContent = "Alega Player no está conectado. Inicia sesión como preparador y vuelve a asignar.";
-        return original.call(this, event);
+        return await original.call(this, event);
       }
 
       const idsEsperados = new Set(
@@ -39,7 +39,7 @@
           .filter(Boolean)
       );
       if (!idsEsperados.size) {
-        return original.call(this, event);
+        return await original.call(this, event);
       }
 
       let anteriores;
