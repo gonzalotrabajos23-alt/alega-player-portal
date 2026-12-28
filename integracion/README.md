@@ -59,7 +59,7 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 - La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
 - `authenticated` tiene SELECT/INSERT/UPDATE/DELETE en `docs`; las policies de escritura y borrado exigen `private.es_staff()`.
 - Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
-- Pendiente: cargar el HTML real del Artifact desde una copia local y comprobar en navegador sus rutas completas de lectura/escritura. Después, ejecutar una asignación y un registro reales controlados antes de fusionar o desplegar.
+- Validado manualmente con el HTML completo original en navegador local: carga y autenticación, lectura de datos, asignación controlada a una ficha ficticia, recepción de la tarea en Alega Player, revisión de la prescripción y registro completo por el jugador. El panel del Ordenador Central recibió y mostró la ejecución. Esta prueba confirma el flujo principal bidireccional; no equivale a validar todos los módulos ni todos los escenarios operativos.
 
 
 
@@ -170,11 +170,11 @@ await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
 **Límites deliberados de esta fase:**
 - No implementa toda la API de Firestore; las operaciones confirmadas se limitan a las documentadas en este README.
 - La definición original recuperada confirma que `write(id,data,ok)` apunta a `jugadores/id`, que `put(path,data,ok)` usa una ruta `coleccion/id`, y que ambas eliminan el documento cuando `data` es falsy. El tercer argumento `ok` es un texto de éxito, no un callback; el adaptador lo envía a `onMessage` después de confirmar la operación.
-- El shim permite que `window.claude.use("db")` devuelva el adaptador y conserva las firmas recuperadas de `put()` y `write()`. Aún falta ejecutar el HTML completo en navegador y comprobar todas las rutas de escritura en el flujo real antes de habilitar escrituras sobre datos de producción.
+- El shim permite que `window.claude.use("db")` devuelva el adaptador y conserva las firmas recuperadas de `put()` y `write()`. El flujo principal de asignación y retorno ya se ha probado con el HTML completo y una ficha ficticia; quedan por validar las rutas menos frecuentes de escritura de los distintos módulos antes de habilitarlo en producción.
 - Lectura, escritura, borrado y suscripciones Realtime ya cuentan con permisos y configuración en Supabase; las operaciones de escritura y borrado quedan limitadas a preparadores mediante RLS.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
-Esta separación permite probar primero lectura y sincronización sin riesgo de alterar las fichas, lesiones, planificación o sesiones actuales.
+Esta separación ha permitido validar primero lectura y sincronización y, posteriormente, una asignación controlada con una ficha ficticia. No se debe asumir que todos los módulos secundarios están validados.
 
 Pruebas automatizadas del adaptador:
 
@@ -194,7 +194,7 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se muestra tanto al jugador como en el panel de seguimiento del preparador.
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 
-La verificación confirma el contrato de datos de la prescripción, no sustituye la prueba funcional del HTML original ni una asignación real controlada.
+La verificación del contrato de datos se complementa ahora con la prueba funcional manual del HTML original: se asignó una tarea a una ficha ficticia, se comprobó la prescripción en el portal de jugador y se verificó el retorno de la ejecución al panel del preparador.
 
 
 ## Seguimiento de Alega Player desde el Ordenador Central
@@ -203,7 +203,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit `e56c883e`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
+Última ejecución verificada en GitHub Actions para el commit `3b905419a70c6ca7c0e69329166c087a7180f7f9`: **CI completada correctamente**, incluyendo sintaxis, pruebas Node y pruebas de navegador con Playwright. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
