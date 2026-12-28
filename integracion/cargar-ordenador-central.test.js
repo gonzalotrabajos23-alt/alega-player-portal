@@ -9,16 +9,16 @@ const loader = fs.readFileSync(path.join(__dirname, "cargar-ordenador-central.ht
 const portal = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("el JavaScript del cargador tiene sintaxis válida", () => {
-  const scripts = [...loader.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...loader.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
   assert.equal(scripts.length, 1, "debe existir un único script inline");
   assert.doesNotThrow(() => new vm.Script(scripts[0][1]));
 });
 
 test("el cargador reconoce la configuración pública del portal actual", () => {
-  const configPattern = /const CFG=\\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\\}/;
+  const configPattern = /const CFG=\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\}/;
   const config = portal.match(configPattern);
   assert.ok(config, "index.html debe conservar el formato CFG esperado por el cargador");
-  assert.match(loader, /portalHtml\\.match\\(\\/const CFG=/);
+  assert.match(loader, /portalHtml\.match\(\/const CFG=/);
 });
 
 test("el bootstrap carga los adaptadores antes del código original", () => {
@@ -34,11 +34,11 @@ test("el bootstrap carga los adaptadores antes del código original", () => {
     assert.ok(position > previous, file + " debe respetar el orden de carga");
     previous = position;
   }
-  assert.match(loader, /insertarAntesDelCodigoOriginal\\(original, bootstrap\\)/);
+  assert.match(loader, /insertarAntesDelCodigoOriginal\(original, bootstrap\)/);
 });
 
 test("el cargador limita el tamaño y exige un documento HTML completo", () => {
-  assert.match(loader, /5 \\* 1024 \\* 1024/);
-  assert.match(loader, /<html\\b/);
-  assert.match(loader, /<body\\b/);
+  assert.match(loader, /5 \* 1024 \* 1024/);
+  assert.match(loader, /<html\b/);
+  assert.match(loader, /<body\b/);
 });
