@@ -6,7 +6,7 @@ on:
       - integracion-ordenador-central
   pull_request:
     branches:
-      - integracion-ordenador-central
+      - main
   workflow_dispatch:
 
 permissions:
