@@ -34,6 +34,20 @@
       return { conectado: true, rol: perfil.rol };
     }
 
+    async function leerTodas(crearConsulta, descripcion) {
+      const filas = [];
+      const tamanoPagina = 1000;
+      for (let desde = 0; ; desde += tamanoPagina) {
+        const { data, error: qError } = await crearConsulta()
+          .range(desde, desde + tamanoPagina - 1);
+        if (qError) error("No se pudieron consultar " + descripcion + ": " + qError.message);
+        const pagina = data || [];
+        filas.push(...pagina);
+        if (pagina.length < tamanoPagina) break;
+      }
+      return filas;
+    }
+
     // Convierte las filas que ya utiliza el selector de plantillas de Alega Player
     // al JSONB que consume el portal de jugadores.
     function convertirFilas(rows) {
@@ -143,12 +157,11 @@
 
     async function obtenerJugadores() {
       await comprobarConexion();
-      const { data, error: qError } = await sb
-        .from("docs")
-        .select("id,data")
-        .eq("coleccion", "jugadores");
-      if (qError) error("No se pudieron consultar las fichas: " + qError.message);
-      return (data || []).map(x => ({
+      const data = await leerTodas(
+        () => sb.from("docs").select("id,data").eq("coleccion", "jugadores").order("id"),
+        "las fichas"
+      );
+      return data.map(x => ({
         id: x.id,
         nombre: x.data?.nom || x.id,
         dorsal: x.data?.dor ?? null,
@@ -160,34 +173,34 @@
     async function obtenerPlantillas({ coleccion = "hojas" } = {}) {
       await comprobarConexion();
       if (!["hojas", "modelos"].includes(coleccion)) error("Colección de plantillas no válida.");
-      const { data, error: qError } = await sb
-        .from("docs")
-        .select("id,data")
-        .eq("coleccion", coleccion);
-      if (qError) error("No se pudieron consultar las plantillas: " + qError.message);
-      return data || [];
+      return leerTodas(
+        () => sb.from("docs").select("id,data").eq("coleccion", coleccion).order("id"),
+        "las plantillas"
+      );
     }
 
     async function obtenerTareas({ jugador_id, desde, hasta, incluirCanceladas = true } = {}) {
       await comprobarConexion();
-      let q = sb.from("tareas").select("*").order("fecha", { ascending: false });
-      if (jugador_id) q = q.eq("jugador_id", jugador_id);
-      if (desde) q = q.gte("fecha", desde);
-      if (hasta) q = q.lte("fecha", hasta);
-      if (!incluirCanceladas) q = q.eq("cancelada", false);
-      const { data, error: qError } = await q;
-      if (qError) error("No se pudieron consultar las tareas: " + qError.message);
-      return data || [];
+      return leerTodas(() => {
+        let q = sb.from("tareas").select("*")
+          .order("fecha", { ascending: false }).order("id");
+        if (jugador_id) q = q.eq("jugador_id", jugador_id);
+        if (desde) q = q.gte("fecha", desde);
+        if (hasta) q = q.lte("fecha", hasta);
+        if (!incluirCanceladas) q = q.eq("cancelada", false);
+        return q;
+      }, "las tareas");
     }
 
     async function obtenerRegistros({ jugador_id, tarea_id } = {}) {
       await comprobarConexion();
-      let q = sb.from("registros").select("*").order("updated_at", { ascending: false });
-      if (jugador_id) q = q.eq("jugador_id", jugador_id);
-      if (tarea_id) q = q.eq("tarea_id", tarea_id);
-      const { data, error: qError } = await q;
-      if (qError) error("No se pudieron consultar los registros: " + qError.message);
-      return data || [];
+      return leerTodas(() => {
+        let q = sb.from("registros").select("*")
+          .order("updated_at", { ascending: false }).order("tarea_id");
+        if (jugador_id) q = q.eq("jugador_id", jugador_id);
+        if (tarea_id) q = q.eq("tarea_id", tarea_id);
+        return q;
+      }, "los registros");
     }
 
     async function cancelarTarea(tarea_id) {
