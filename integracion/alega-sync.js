@@ -41,7 +41,7 @@
       await comprobarConexion();
       if (!Array.isArray(jugadores) || jugadores.length === 0) error("Selecciona al menos un jugador.");
       if (!nombre?.trim()) error("La sesión necesita un nombre.");
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
       if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(solicitud_id)) {
         error("El identificador de envío debe ser un UUID válido.");
