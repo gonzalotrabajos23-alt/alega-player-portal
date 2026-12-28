@@ -69,3 +69,37 @@ node --test integracion/alega-sync.test.js
 ```
 
 Las pruebas usan filas ficticias y no se conectan a Supabase ni modifican datos.
+
+## Compatibilidad de lectura del Ordenador Central
+
+Se ha añadido `claude-db-read-compat.js`, un adaptador **solo de lectura** que imita la parte de Firestore que ya aparece en el HTML compartido:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="./integracion/claude-db-read-compat.js"></script>
+```
+
+Con un cliente Supabase ya autenticado:
+
+```js
+const db = window.AlegaDbCompat.crear(sb);
+const snap = await db.collection("jugadores").get();
+snap.forEach(doc => {
+  const ficha = doc.data();
+  console.log(doc.id, ficha.nom);
+});
+
+const parar = db.collection("jugadores").onSnapshot(snap => {
+  // Se ejecuta al conectar y cuando llega un cambio de esa colección.
+});
+```
+
+También admite `collection(nombre).limit(n).get()`. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id` y `data()`.
+
+**Límites deliberados de esta fase:**
+- No implementa `set`, `update` ni `delete`; no puede escribir ni borrar datos.
+- No reemplaza aún `window.claude.use("db")` ni se debe conectar al HTML completo hasta verificar las llamadas reales a `put()` y `write()`.
+- La lectura inicial funciona con las políticas actuales. Las notificaciones Realtime requieren aplicar la propuesta SQL revisada de `preparar-supabase.sql`.
+- El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
+
+Esta separación permite probar primero lectura y sincronización sin riesgo de alterar las fichas, lesiones, planificación o sesiones actuales.
