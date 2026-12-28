@@ -170,8 +170,38 @@
       return data;
     }
 
+    async function escucharCambios({ tablas = ["tareas", "registros"], onChange, onError } = {}) {
+      await comprobarConexion();
+      if (typeof onChange !== "function") error("escucharCambios necesita una función onChange.");
+      const permitidas = new Set(["tareas", "registros"]);
+      if (!Array.isArray(tablas) || !tablas.length || tablas.some(t => !permitidas.has(t))) {
+        error("Solo se pueden escuchar cambios de tareas y registros.");
+      }
+      let activo = true;
+      const canal = sb.channel("alega-central-" + uuid());
+      tablas.forEach(tabla => {
+        canal.on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: tabla
+        }, payload => {
+          if (activo) onChange({ tabla, payload });
+        });
+      });
+      canal.subscribe(status => {
+        if (activo && (status === "CHANNEL_ERROR" || status === "TIMED_OUT")) {
+          if (typeof onError === "function") onError(new Error("Realtime no disponible: " + status));
+        }
+      });
+      return () => {
+        activo = false;
+        void sb.removeChannel(canal);
+      };
+    }
+
     return Object.freeze({
-      comprobarConexion, obtenerJugadores, obtenerPlantillas, convertirFilas, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
+      comprobarConexion, obtenerJugadores, obtenerPlantillas, convertirFilas, enviarTarea,
+      obtenerTareas, obtenerRegistros, cancelarTarea, escucharCambios
     });
   }
 
