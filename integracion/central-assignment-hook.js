@@ -33,7 +33,13 @@
       try {
         anteriores = await sync.obtenerPlantillas({ coleccion: "hojas" });
       } catch (error) {
-        estado.textContent = "No se pudo preparar la sincronización: " + (error.message || "error de lectura");
+        try {
+          const intento = original.call(this, event);
+          if (intento && typeof intento.then === "function") await intento;
+          estado.textContent = "Asignación guardada en el ordenador central, pero no se pudo preparar la sincronización: " + (error.message || "error de lectura");
+        } catch (guardadoError) {
+          estado.textContent = "No se pudo completar la asignación: " + (guardadoError.message || "error");
+        }
         return;
       }
 
