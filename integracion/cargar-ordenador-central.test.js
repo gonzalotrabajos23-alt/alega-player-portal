@@ -49,3 +49,10 @@ test("el cargador no anuncia que está listo antes del evento load del iframe", 
   assert.match(loader, /Abriendo el ordenador central…/);
   assert.match(loader, /Documento abierto\. Inicia sesión/);
 });
+
+
+test("el bootstrap del iframe genera cierres script HTML reales", () => {
+  assert.match(loader, /const closeScript = "<\/scr" \+ "ipt>"/);
+  assert.equal((loader.match(/\+ closeScript/g) || []).length, 6);
+  assert.doesNotMatch(loader, /<\\\/script>/);
+});
