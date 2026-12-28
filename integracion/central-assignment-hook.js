@@ -79,14 +79,24 @@
       window.removeEventListener("alega:document-written", capturarHoja);
       try {
         let nuevas = [...hojasGuardadas.values()];
-        // Respaldo de lectura para adaptadores que no emitan el evento.
-        if (!nuevas.length) {
-          estado.textContent = "Guardado confirmado; comprobando las hojas nuevas…";
-          const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
-          nuevas = despues.filter(x =>
-            !idsPrevios.has(String(x.id)) &&
-            idsEsperados.has(String(x?.data?.pid || ""))
-          );
+        // Respaldo paginado/reintentado: el Artifact puede terminar su handler
+        // antes de que el snapshot REST refleje todas las hojas recién guardadas.
+        if (nuevas.length < idsEsperados.size) {
+          estado.textContent = "Guardado confirmado; esperando las hojas nuevas…";
+          for (let intento = 0; intento < 40; intento++) {
+            const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
+            const porId = new Map(nuevas.map(x => [String(x.id), x]));
+            for (const x of despues) {
+              if (!idsPrevios.has(String(x.id)) &&
+                  idsEsperados.has(String(x?.data?.pid || ""))) {
+                porId.set(String(x.id), x);
+              }
+            }
+            nuevas = [...porId.values()];
+            const encontrados = new Set(nuevas.map(x => String(x?.data?.pid || "")));
+            if ([...idsEsperados].every(pid => encontrados.has(pid))) break;
+            await new Promise(resolve => setTimeout(resolve, 250));
+          }
         }
         const pidsEncontrados = new Set(nuevas.map(x => String(x?.data?.pid || "")));
         const pidsFaltantes = [...idsEsperados].filter(pid => !pidsEncontrados.has(pid));
