@@ -57,7 +57,7 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 
 - Adaptadores y pruebas en la rama `integracion-ordenador-central`; no desplegados en el portal de jugadores.
 - La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
-- `authenticated` tiene SELECT/INSERT/UPDATE en `docs`; DELETE continúa denegado. Las policies de escritura exigen `private.es_staff()`.
+- `authenticated` tiene SELECT/INSERT/UPDATE/DELETE en `docs`; las policies de escritura y borrado exigen `private.es_staff()`.
 - Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
 - Pendiente: integrar el adaptador en el HTML del Ordenador Central, validar el arranque de sesión y contrastar `write(pid,data)` con su implementación original antes de activar la sincronización de producción.
 
@@ -98,7 +98,9 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 
 También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})` y `.update(patch)`. Las actualizaciones parciales implementadas son de primer nivel; no se ha implementado el borrado de documentos. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
 
-Para guardar datos desde el código del central:
+El puente implementa la API que utiliza el código original: `db.doc("coleccion/id").get()`, `.set(data)`, `.update(patch)` y `.delete()`. También conserva la semántica de `put(path,data,ok)` y `write(id,data,ok)`: ambas escriben con `set` cuando `data` es verdadero y eliminan el documento cuando es falso. `write(id,...)` apunta a `jugadores/id`.
+
+Para guardar datos desde código nuevo del central:
 
 ```js
 await db.put("hojas/ID", hoja, "Sesión guardada.");
@@ -112,7 +114,7 @@ await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
 
 **Límites deliberados de esta fase:**
 - No implementa borrado de documentos ni toda la API de Firestore.
-- La correspondencia de `write(pid,data)` con `jugadores/{pid}` se ha deducido de las llamadas del HTML que sí se compartieron; falta contrastarla con la definición original.
+- Se ha recuperado la definición original de `write(id,data,ok)`: utiliza `db.doc("jugadores/"+id)` y aplica `set` o `delete` según el valor de `data`.
 - No reemplaza aún `window.claude.use("db")`; la integración con el HTML completo requiere validar las funciones originales y el arranque de sesión.
 - La lectura inicial funciona con las políticas actuales. La escritura y las notificaciones Realtime requieren aplicar la propuesta SQL de `preparar-supabase.sql`.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
@@ -122,7 +124,7 @@ Esta separación permite probar primero lectura y sincronización sin riesgo de 
 Pruebas automatizadas del adaptador:
 
 ```bash
-node --test integracion/claude-db-read-compat.test.js
+node --test integracion/*.test.js
 ```
 
-Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, límite, validación de colecciones, suscripción/cancelación y no escriben en la base de datos.
+Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, escritura, actualización, borrado, límites, validación de colecciones y suscripciones; no escriben en la base de datos real.
