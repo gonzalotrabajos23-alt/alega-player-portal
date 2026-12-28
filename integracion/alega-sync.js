@@ -69,17 +69,29 @@
     }) {
       await comprobarConexion();
       if (!Array.isArray(jugadores) || jugadores.length === 0) error("Selecciona al menos un jugador.");
-      if (!nombre?.trim()) error("La sesión necesita un nombre.");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
+      if (typeof nombre !== "string" || !nombre.trim()) error("La sesión necesita un nombre.");
+      if (typeof fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        error("La fecha debe tener formato AAAA-MM-DD.");
+      }
+      const [yyyy, mm, dd] = fecha.split("-").map(Number);
+      const fechaUTC = new Date(Date.UTC(yyyy, mm - 1, dd));
+      if (fechaUTC.getUTCFullYear() !== yyyy || fechaUTC.getUTCMonth() !== mm - 1 || fechaUTC.getUTCDate() !== dd) {
+        error("La fecha indicada no existe.");
+      }
+      if (typeof tipo !== "string" || !tipo.trim()) error("El tipo de tarea no es válido.");
+      if (typeof observaciones !== "string") error("Las observaciones deben ser texto.");
       ejercicios = ejercicios || convertirFilas(filas);
       if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(solicitud_id)) {
         error("El identificador de envío debe ser un UUID válido.");
       }
 
-      const ids = [...new Set(jugadores.map(String))].sort();
-      if (ids.length !== jugadores.length || ids.some(id => !id.trim())) {
-        error("Hay jugadores duplicados o identificadores vacíos.");
+      if (jugadores.some(id => typeof id !== "string" || !id.trim())) {
+        error("Los identificadores de jugador deben ser textos no vacíos.");
+      }
+      const ids = [...new Set(jugadores)].sort();
+      if (ids.length !== jugadores.length) {
+        error("Hay jugadores duplicados.");
       }
       const tareas = ids.map(jugador_id => ({
         solicitud_id, jugador_id, tipo, nombre: nombre.trim(), fecha,
