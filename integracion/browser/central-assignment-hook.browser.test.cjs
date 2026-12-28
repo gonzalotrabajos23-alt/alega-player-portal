@@ -69,3 +69,47 @@ test("el botón Asignar envía solo las hojas nuevas, una por jugador", async t 
  assert.match(result.status,/2\/2 jugadores seleccionados/);
  assert.deepEqual(errors,[]);
 });
+
+test("captura la hoja en el momento de la escritura confirmada", async t => {
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){
+   res.writeHead(200,{"content-type":"text/html"});
+   return res.end(`<!doctype html><html><body>
+   <div id="who"><input type="checkbox" value="jugador-1" checked></div>
+   <button id="assign">Asignar</button>
+   <script>
+   window.sentTasks=[];
+   window.alegaSync={async obtenerPlantillas(){return [];}};
+   window.alegaCentralBridge={async enviarHoja(args){window.sentTasks.push(args);return {confirmada:true};}};
+   document.getElementById("assign").onclick=async function(){
+    await new Promise(resolve=>setTimeout(resolve,10));
+    window.dispatchEvent(new CustomEvent("alega:document-written",{detail:{
+     coleccion:"hojas",id:"hoja-evento",
+     data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza",rows:[{e:"Sentadilla"}]}
+    }}));
+   };
+   </script>
+   <script src="/central-assignment-hook.js"></script>
+   </body></html>`);
+  }
+  if(req.url==="/central-assignment-hook.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(hook);}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve));});
+ const page=await browser.newPage();
+ const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ await page.locator("#assign").click();
+ await page.waitForFunction(()=>document.querySelector("#alega-player-sync-status")?.textContent.includes("1/1 jugadores seleccionados"));
+ const result=await page.evaluate(()=>({
+  sent:window.sentTasks,
+  status:document.querySelector("#alega-player-sync-status").textContent
+ }));
+ assert.equal(result.sent.length,1);
+ assert.equal(result.sent[0].hoja.id,"hoja-evento");
+ assert.match(result.status,/1\/1 jugadores seleccionados/);
+ assert.deepEqual(errors,[]);
+});
