@@ -78,3 +78,54 @@ test("rechaza hojas sin filas", async () => {
   const bridge = window.AlegaCentralBridge.crear(sync);
   await assert.rejects(bridge.enviarHoja({ hoja: {}, jugadores: ["j1"], fecha: "2026-12-29" }), /hoja del Ordenador Central/);
 });
+
+
+test("reutiliza automáticamente el mismo solicitud_id tras un error y reintento", async () => {
+  const previousStorage = global.sessionStorage;
+  const previousCrypto = global.crypto;
+  const values = new Map();
+  global.sessionStorage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  if (!global.crypto?.randomUUID) {
+    global.crypto = { randomUUID: () => "22222222-2222-4222-8222-222222222222" };
+  }
+
+  const ids = [];
+  let calls = 0;
+  const sync = {
+    async enviarTarea(data) {
+      ids.push(data.solicitud_id);
+      calls++;
+      if (calls === 1) throw new Error("Respuesta de red incierta");
+      return { confirmada: true, solicitud_id: data.solicitud_id };
+    },
+    async obtenerTareas() { return []; },
+    async obtenerRegistros() { return []; },
+    async cancelarTarea() {},
+    async escucharCambios() {}
+  };
+
+  try {
+    const bridge = window.AlegaCentralBridge.crear(sync);
+    const input = {
+      hoja: { id: "hoja-1", name: "Fuerza", rows: [{ e: "Sentadilla" }] },
+      jugadores: ["j1", "j2"],
+      fecha: "2026-12-30"
+    };
+    await assert.rejects(bridge.enviarHoja(input), /Respuesta de red incierta/);
+    const result = await bridge.enviarHoja(input);
+
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+    assert.equal(result.confirmada, true);
+    assert.equal(values.size, 0);
+  } finally {
+    if (previousStorage === undefined) delete global.sessionStorage;
+    else global.sessionStorage = previousStorage;
+    if (previousCrypto === undefined) delete global.crypto;
+    else global.crypto = previousCrypto;
+  }
+});
