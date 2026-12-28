@@ -124,9 +124,101 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     });
+    function parsearTSV(texto) {
+      const filas = [];
+      let fila = [], celda = "", entreComillas = false;
+      for (let i = 0; i < texto.length; i++) {
+        const ch = texto[i];
+        if (ch === '"') {
+          if (entreComillas && texto[i + 1] === '"') { celda += '"'; i++; }
+          else entreComillas = !entreComillas;
+        } else if (ch === "\\t" && !entreComillas) {
+          fila.push(celda); celda = "";
+        } else if ((ch === "\\n" || ch === "\\r") && !entreComillas) {
+          if (ch === "\\r" && texto[i + 1] === "\\n") i++;
+          fila.push(celda); celda = "";
+          if (fila.some(valor => valor !== "")) filas.push(fila);
+          fila = [];
+        } else celda += ch;
+      }
+      if (entreComillas) throw new Error("Hay una celda con comillas sin cerrar.");
+      fila.push(celda);
+      if (fila.some(valor => valor !== "")) filas.push(fila);
+      return filas;
+    }
+
+    function solicitarDatosSheets({ spreadsheetId, range }) {
+      return new Promise((resolve, reject) => {
+        const modal = document.createElement("section");
+        modal.id = "alega-sheets-import";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-labelledby", "alega-sheets-title");
+        modal.style.cssText = "position:fixed;inset:0;z-index:2147483100;background:#101827eF;display:grid;place-items:center;padding:18px;font:14px system-ui;color:#17202a";
+        const card = document.createElement("div");
+        card.style.cssText = "width:min(680px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 12px 40px #0006";
+        const title = document.createElement("h2");
+        title.id = "alega-sheets-title";
+        title.textContent = "Importar bienestar desde Google Sheets";
+        title.style.cssText = "margin:0 0 8px;font-size:19px";
+        const help = document.createElement("p");
+        help.textContent = "Abre la hoja RPE Alega, copia las columnas A:H y pega aquí las celdas. Se conservará el formato original de importación.";
+        help.style.cssText = "line-height:1.45;margin:0 0 10px";
+        const detail = document.createElement("p");
+        detail.textContent = "Hoja solicitada: " + range + " · ID: " + spreadsheetId;
+        detail.style.cssText = "font-size:12px;color:#596579;overflow-wrap:anywhere;margin:0 0 12px";
+        const area = document.createElement("textarea");
+        area.setAttribute("aria-label", "Datos copiados de las columnas A a H");
+        area.placeholder = "Pega aquí las filas copiadas de Google Sheets…";
+        area.style.cssText = "display:block;width:100%;min-height:220px;resize:vertical;padding:10px;border:1px solid #9aa8b8;border-radius:7px;font:13px ui-monospace,monospace;box-sizing:border-box";
+        const status = document.createElement("p");
+        status.setAttribute("role", "status");
+        status.style.cssText = "min-height:1.3em;color:#9b332d;margin:8px 0";
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:12px";
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.textContent = "Cancelar";
+        const accept = document.createElement("button");
+        accept.type = "button";
+        accept.textContent = "Importar datos";
+        accept.style.cssText = "background:#183b56;color:white;border:0;border-radius:7px;padding:10px 14px;font-weight:650";
+        for (const button of [cancel, accept]) button.style.cssText += "cursor:pointer;padding:10px 14px;border:1px solid #9aa8b8;border-radius:7px";
+        actions.append(cancel, accept);
+        card.append(title, help, detail, area, status, actions);
+        modal.append(card);
+        (document.body || document.documentElement).append(modal);
+        let cerrado = false;
+        const cerrar = () => { if (!cerrado) { cerrado = true; modal.remove(); } };
+        cancel.addEventListener("click", () => { cerrar(); reject(new Error("Importación de Google Sheets cancelada.")); });
+        accept.addEventListener("click", () => {
+          try {
+            const values = parsearTSV(area.value);
+            if (!values.length) { status.textContent = "Pega primero las filas copiadas de la hoja."; area.focus(); return; }
+            if (values.some(row => row.length > 8)) { status.textContent = "Se han detectado más de 8 columnas. Copia únicamente A:H."; area.focus(); return; }
+            cerrar();
+            resolve({ payload: JSON.stringify({ values }) });
+          } catch (error) {
+            status.textContent = error.message || "No se pudieron interpretar las celdas.";
+          }
+        });
+        modal.addEventListener("keydown", event => {
+          if (event.key === "Escape") { cerrar(); reject(new Error("Importación de Google Sheets cancelada.")); }
+        });
+        area.focus();
+      });
+    }
+
     const mcp = Object.freeze({
-      async callTool() {
-        throw new Error("La conexión con Google Sheets del entorno Claude no está disponible en el portal independiente.");
+      async callTool(server, tool, args = {}) {
+        if (server !== "Google Sheets" || tool !== "get_values") {
+          throw new Error("Solo está disponible la importación de valores de Google Sheets.");
+        }
+        if (args.spreadsheetId !== "1qHNV9HE6L1FrA_ldLUjV8YILUJwjO9XHypCYtngj_BI" ||
+            args.range !== "'RPE Alega'!A:H") {
+          throw new Error("La solicitud de Google Sheets no coincide con la hoja RPE Alega A:H.");
+        }
+        return solicitarDatosSheets(args);
       }
     });
 
