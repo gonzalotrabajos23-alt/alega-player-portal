@@ -71,6 +71,9 @@
       if (window.AlegaSync) {
         sync = window.AlegaSync.crear(sb);
         window.alegaSync = sync;
+        if (window.AlegaCentralBridge) {
+          window.alegaCentralBridge = window.AlegaCentralBridge.crear(sync);
+        }
       }
       window.alegaSupabase = sb;
       overlay.hidden = true;
