@@ -21,12 +21,11 @@ window.alegaSync={
 window.alegaCentralBridge={
  async enviarHoja(args){window.sentTasks.push(args);return {confirmada:true};}
 };
-document.getElementById("assign").onclick=async function(){
- await new Promise(resolve=>setTimeout(resolve,20));
- window.savedSheets.push(
+document.getElementById("assign").onclick=function(){
+ setTimeout(()=>window.savedSheets.push(
   {id:"hoja-uno",data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}},
   {id:"hoja-dos",data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
- );
+ ),20);
 };
 </script>
 <script src="/central-assignment-hook.js"></script>
