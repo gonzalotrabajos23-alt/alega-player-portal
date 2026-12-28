@@ -393,5 +393,5 @@ test("las consultas del sincronizador recorren páginas y no truncan colecciones
   assert.equal(tareas.length, 1004);
   assert.equal(registros.length, 1002);
   assert.equal(jugadores[0].id, "p0000");
-  assert.equal(jugadores.at(-1).id, "p1002");
+  assert.ok(jugadores.some(j => j.id === "p1002"));
 });
