@@ -94,7 +94,7 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 });
 ```
 
-También admite `collection(nombre).limit(n).get()`. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id` y `data()`.
+También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})` y `.update(patch)`. Las actualizaciones parciales implementadas son de primer nivel; no se ha implementado el borrado de documentos. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
 
 Para guardar datos desde el código del central:
 
