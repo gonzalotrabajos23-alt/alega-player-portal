@@ -65,8 +65,9 @@
           perfil.debe_cambiar_password || perfil.recovery_required || perfil.op_id) {
         throw new Error("La cuenta no tiene permisos de preparador o requiere completar una operación.");
       }
-      const staff = await sb.rpc("es_staff");
-      if (staff.error || staff.data !== true) throw new Error("No se ha podido validar el permiso de preparador.");
+      // El helper de autorización vive en el esquema privado de Postgres y no
+      // se expone como RPC pública. La comprobación de perfil coincide con el
+      // bootstrap existente; RLS vuelve a validar el rol en cada operación.
       autenticado = true;
       if (window.AlegaSync) {
         sync = window.AlegaSync.crear(sb);
