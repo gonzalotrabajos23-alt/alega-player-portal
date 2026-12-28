@@ -129,7 +129,7 @@ async function panel(){
   if(g&&!g.plan){el("p","Registro anterior sin prescripción guardada.",d);(g.series||[]).forEach(x=>el("div",(x.ejercicio||"Ejercicio")+" S"+x.serie+": "+(x.realizado===false?"no hecha: "+x.motivo:previsto(x)),d))}
   else (g?.plan||a.ejercicios).forEach((e,i)=>{el("b",e.ejercicio,d);e.series.forEach((s,k)=>{const x=g?.series.find(z=>z.orden===i&&z.serie===k+1);el("div","S"+(k+1)+" previsto: "+previsto(s)+" | real: "+(!x||x.realizado===null?"pendiente":x.realizado===false?"no hecha: "+x.motivo:"hecha, "+previsto(x)),d)})});
   for(const [n,v] of [["Comentario",g?.comentario],["Molestias",g?.molestias],["Motivo",g?.motivo]])if(v)el("p",n+": "+v,d);
-  if(!a.cancelada)el("button","Cancelar",d).onclick=async()=>{const q=await sb.from("tareas").update({cancelada:true}).eq("id",a.id);q.error?say("No se ha cancelado."):panel()}})
+  if(!a.cancelada)el("button","Cancelar",d).onclick=async()=>{if(!confirm("¿Cancelar el entrenamiento de "+nombre(a.jugador_id)+" del "+a.fecha+"? No se podrá reactivar."))return;const q=await sb.from("tareas").update({cancelada:true}).eq("id",a.id);q.error?say("No se ha cancelado."):panel()}})
  return true;
 }
 $("login").onsubmit=async e=>{e.preventDefault();say("");const u=$("u").value.trim().toLowerCase(),password=$("p").value;$("p").value="";
