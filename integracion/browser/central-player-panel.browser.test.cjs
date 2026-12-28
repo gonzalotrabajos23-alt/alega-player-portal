@@ -12,7 +12,7 @@ const fixture=`<!doctype html><html><body>
 <script>
 window.currentTasks=[{
  id:"tarea-1",fecha:"2026-12-29",nombre:"Fuerza A",cancelada:false,
- ejercicios:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90}]}],
+ ejercicios:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90,tempo:"3-1-1"}]}],
  registro:{estado:"completada",series:[{orden:0,serie:1,realizado:true,kg:80,reps:8,rir:2}],
  comentario:"Bien",molestias:"Tirantez leve",motivo:"",plan:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90}]}]}
 },{
@@ -54,6 +54,7 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
  assert.match(visible,/Previsto: 70 kg/);
  assert.match(visible,/Real: 80 kg/);
  assert.match(visible,/descanso 90 s/);
+ assert.match(visible,/tempo 3-1-1/);
  assert.match(visible,/Tirantez leve/);
  assert.match(visible,/En curso/);
  assert.match(visible,/Fuerza B/);
