@@ -1,11 +1,7 @@
-/* AlegaDbCompat — adaptador de LECTURA para el Ordenador Central.
- * Reproduce la parte de lectura de la interfaz Firestore usada en el HTML:
- *   db.collection("jugadores").get()
- *   db.collection("jugadores").limit(1000).get()
- *   db.collection("jugadores").onSnapshot(snapshot => ...)
- *
- * No implementa set/update/delete. No sustituye aún a window.claude.use("db").
- * Requiere un cliente supabase-js v2 ya autenticado como preparador.
+/* AlegaDbCompat — puente Firestore-like del Ordenador Central.
+ * Lectura: collection().get(), limit().get(), onSnapshot().
+ * Escritura: put("coleccion/id", data) y write(jugadorId, data).
+ * Requiere un cliente Supabase v2 autenticado; RLS sigue siendo la autoridad.
  */
 (() => {
   "use strict";
@@ -22,6 +18,63 @@
     function validarColeccion(nombre) {
       if (!permitidas.has(nombre)) throw new Error("Colección no habilitada: " + nombre);
       return nombre;
+    }
+
+    async function comprobarStaff() {
+      if (!sb.auth?.getUser) throw new Error("Se necesita una sesión de preparador.");
+      const { data, error: authError } = await sb.auth.getUser();
+      const user = data?.user;
+      if (authError || !user) throw new Error("Inicia sesión para guardar cambios.");
+      const { data: perfil, error: perfilError } = await sb
+        .from("perfiles")
+        .select("rol,activo,debe_cambiar_password,recovery_required,op_id")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (perfilError) throw new Error("No se pudo verificar el perfil de preparador.");
+      if (!perfil || perfil.rol !== "preparador" || !perfil.activo ||
+          perfil.debe_cambiar_password || perfil.recovery_required || perfil.op_id) {
+        throw new Error("La cuenta no tiene permisos para modificar el ordenador central.");
+      }
+    }
+
+    async function put(path, data, message) {
+      if (typeof path !== "string") throw new Error("La ruta del documento no es válida.");
+      const partes = path.split("/");
+      if (partes.length !== 2 || !partes[1]?.trim()) {
+        throw new Error("La ruta debe tener el formato coleccion/id.");
+      }
+      const coleccion = validarColeccion(partes[0]);
+      const id = partes[1];
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("El documento debe ser un objeto.");
+      }
+      let copia;
+      try {
+        copia = JSON.parse(JSON.stringify(data));
+      } catch {
+        throw new Error("El documento contiene datos no serializables.");
+      }
+      await comprobarStaff();
+      const { data: guardado, error: saveError } = await sb
+        .from(tabla)
+        .upsert({
+          coleccion,
+          id,
+          data: copia,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "coleccion,id" })
+        .select("coleccion,id,updated_at")
+        .maybeSingle();
+      if (saveError) throw new Error("No se pudo guardar " + path + ": " + saveError.message);
+      if (!guardado) throw new Error("No se pudo confirmar el guardado de " + path + ".");
+      if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
+      return guardado;
+    }
+
+    // En el HTML original, write(pid, data, mensaje) actualiza la ficha del jugador.
+    function write(pid, data, message) {
+      if (typeof pid !== "string" || !pid.trim()) throw new Error("Falta el identificador del jugador.");
+      return put("jugadores/" + pid, data, message);
     }
 
     function documento(row) {
@@ -68,16 +121,21 @@
               if (!activo) return;
               if (pendiente) { recargaSolicitada = true; return; }
               pendiente = true;
-              do {
-                recargaSolicitada = false;
-                try {
-                  const actual = await api.get();
+              try {
+                do {
+                  recargaSolicitada = false;
+                  let actual;
+                  try {
+                    actual = await api.get();
+                  } catch (e) {
+                    if (activo && typeof fail === "function") fail(e);
+                    continue;
+                  }
                   if (activo) next(actual);
-                } catch (e) {
-                  if (activo && typeof fail === "function") fail(e);
-                }
-              } while (activo && recargaSolicitada);
-              pendiente = false;
+                } while (activo && recargaSolicitada);
+              } finally {
+                pendiente = false;
+              }
             };
 
             const channel = sb.channel("alega-docs-" + nombre + "-" + Math.random().toString(36).slice(2));
@@ -90,8 +148,6 @@
               }, notificar)
               .subscribe(status => {
                 if (status === "SUBSCRIBED") {
-                  // Leer solo cuando el canal ya está conectado para no abrir
-                  // una ventana entre la lectura inicial y la suscripción.
                   void notificar();
                 } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
                   if (activo && typeof fail === "function") fail(new Error("Realtime no disponible: " + status));
@@ -110,7 +166,7 @@
       return consulta();
     }
 
-    return Object.freeze({ collection: coleccion });
+    return Object.freeze({ collection: coleccion, put, write, comprobarStaff });
   }
 
   window.AlegaDbCompat = Object.freeze({ crear });
