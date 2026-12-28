@@ -9,6 +9,10 @@ const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "../..");
 const hook = fs.readFileSync(path.join(root, "integracion/central-assignment-hook.js"));
 const fixture = `<!doctype html><html><head></head><body>
+<div id="who">
+  <input type="checkbox" value="jugador-1" checked>
+  <input type="checkbox" value="jugador-2" checked>
+</div>
 <button id="assign">Asignar</button>
 <script>
 window.savedSheets=[];
@@ -25,6 +29,9 @@ document.getElementById("assign").onclick=function(){
  setTimeout(()=>window.savedSheets.push(
   {id:"hoja-uno",data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
  ),20);
+ setTimeout(()=>window.savedSheets.push(
+  {id:"hoja-ajena",data:{pid:"jugador-no-seleccionado",f:"2026-12-29",name:"Otra sesión",rows:[{e:"Press"}]}}
+ ),120);
  setTimeout(()=>window.savedSheets.push(
   {id:"hoja-dos",data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
  ),350);
