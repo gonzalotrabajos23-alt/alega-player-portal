@@ -203,7 +203,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit `512f921`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
+Última ejecución verificada en GitHub Actions para el commit `ffbb4dbc`: **46/46 tests de adaptadores y 4/4 tests de navegador superados**, tanto en `push` como en `pull_request`. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
 
 Prueba de navegador del panel:
 
