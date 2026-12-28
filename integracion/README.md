@@ -59,7 +59,7 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 - La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
 - `authenticated` tiene SELECT/INSERT/UPDATE/DELETE en `docs`; las policies de escritura y borrado exigen `private.es_staff()`.
 - Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
-- Pendiente: incorporar el HTML completo del Ordenador Central a un portal independiente, conectar el inicio de sesión y ejecutar una prueba real controlada de lectura/escritura antes de desplegar.
+- Pendiente: cargar el HTML real del Artifact desde una copia local y comprobar en navegador sus rutas completas de lectura/escritura. Después, ejecutar una asignación y un registro reales controlados antes de fusionar o desplegar.
 
 
 ## Pruebas locales
@@ -195,7 +195,11 @@ La verificación confirma el contrato de datos de la prescripción, no sustituye
 
 ## Seguimiento de Alega Player desde el Ordenador Central
 
-El cargador incorpora un panel flotante **Alega Player · Registros**. Tras iniciar sesión como preparador permite seleccionar un jugador y consultar sus tareas, estado de ejecución, detalle de series, comentarios, molestias e incidencias. El panel es de solo lectura y actualiza la vista al recibir cambios Realtime mientras está abierto; al cerrarlo libera la suscripción. No modifica tareas ni registros.
+El cargador incorpora un panel flotante **Alega Player · Registros**. Tras iniciar sesión como preparador permite seleccionar un jugador y consultar sus tareas, estado de ejecución, detalle de series, comparación de prescripción frente a ejecución real, comentarios, molestias e incidencias. El panel es de solo lectura y actualiza la vista al recibir cambios Realtime mientras está abierto; al cerrarlo libera la suscripción. No modifica tareas ni registros.
+
+## Estado de las pruebas automatizadas
+
+Última ejecución verificada en GitHub Actions: **44/44 tests de adaptadores y 4/4 tests de navegador superados**. Las pruebas de navegador cubren el cargador, el botón de asignación, el acceso de preparador, el shim de escritura y el panel de registros con Realtime. Utilizan fixtures y clientes Supabase simulados: no constituyen todavía una prueba del HTML real del Artifact ni una operación contra datos reales.
 
 Prueba de navegador del panel:
 
