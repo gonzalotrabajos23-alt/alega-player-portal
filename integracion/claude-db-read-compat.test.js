@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 global.window = {};
 require("./claude-db-read-compat.js");
 
-function fakeSupabase(seed = []) {
+function fakeSupabase(seed = [], queryError = null) {
   const calls = [];
   let handler = null;
   let removed = false;
@@ -17,8 +17,9 @@ function fakeSupabase(seed = []) {
         eq(key, value) { state.filters.push([key, value]); return q; },
         order(key) { state.order = key; return q; },
         limit(n) { state.max = n; return q; },
-        then(resolve, reject) {
+        then(resolve) {
           calls.push(state);
+          if (queryError) return resolve({ data: null, error: queryError });
           let rows = seed.filter(row => state.filters.every(([k, v]) => row[k] === v));
           if (state.max !== null) rows = rows.slice(0, state.max);
           resolve({ data: rows, error: null });
@@ -67,6 +68,21 @@ test("lee una colección y devuelve documentos estilo Firestore", async () => {
   assert.equal(typeof snap.forEach, "function");
 });
 
+test("data() entrega copias y no permite alterar los datos originales", async () => {
+  const sb = fakeSupabase([
+    { id: "p1", coleccion: "jugadores", data: { nom: "Original", meta: { dorsal: 4 } } }
+  ]);
+  const db = window.AlegaDbCompat.crear(sb);
+  const primera = await db.collection("jugadores").get();
+  const copia = primera.docs[0].data();
+  copia.nom = "Modificado";
+  copia.meta.dorsal = 99;
+
+  const segunda = await db.collection("jugadores").get();
+  assert.equal(segunda.docs[0].data().nom, "Original");
+  assert.equal(segunda.docs[0].data().meta.dorsal, 4);
+});
+
 test("aplica limit(n) a la consulta", async () => {
   const sb = fakeSupabase([
     { id: "p1", coleccion: "jugadores", data: {} },
@@ -84,6 +100,17 @@ test("rechaza colecciones no incluidas en la lista permitida", () => {
   assert.throws(() => db.collection("perfiles"), /no habilitada/);
 });
 
+test("rechaza límites inválidos", () => {
+  const db = window.AlegaDbCompat.crear(fakeSupabase());
+  assert.throws(() => db.collection("jugadores").limit(-1), /entero no negativo/);
+  assert.throws(() => db.collection("jugadores").limit(1.5), /entero no negativo/);
+});
+
+test("propaga errores de lectura", async () => {
+  const db = window.AlegaDbCompat.crear(fakeSupabase([], { message: "permiso denegado" }));
+  await assert.rejects(db.collection("jugadores").get(), /permiso denegado/);
+});
+
 test("onSnapshot emite lectura inicial y recargas por cambios; permite cancelar", async () => {
   const sb = fakeSupabase([
     { id: "p1", coleccion: "jugadores", data: { nom: "Jugador 1" } }
@@ -96,14 +123,20 @@ test("onSnapshot emite lectura inicial y recargas por cambios; permite cancelar"
   sb._emit();
   await new Promise(resolve => setTimeout(resolve, 10));
   stop();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  sb._emit();
+  await new Promise(resolve => setTimeout(resolve, 10));
 
   assert.deepEqual(sizes, [1, 1]);
   assert.equal(sb._removed(), true);
 });
 
-test("rechaza límites inválidos", () => {
-  const db = window.AlegaDbCompat.crear(fakeSupabase());
-  assert.throws(() => db.collection("jugadores").limit(-1), /entero no negativo/);
-  assert.throws(() => db.collection("jugadores").limit(1.5), /entero no negativo/);
+test("onSnapshot entrega los errores al callback de fallo", async () => {
+  const sb = fakeSupabase([], { message: "lectura fallida" });
+  const db = window.AlegaDbCompat.crear(sb);
+  const errores = [];
+  const stop = db.collection("jugadores").onSnapshot(() => {}, e => errores.push(e.message));
+
+  await new Promise(resolve => setTimeout(resolve, 10));
+  stop();
+  assert.deepEqual(errores, ["Error leyendo jugadores: lectura fallida"]);
 });
