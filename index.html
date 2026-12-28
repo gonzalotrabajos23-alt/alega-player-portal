@@ -120,8 +120,9 @@ async function panel(){
    if(ver.error||confirmados.length!==ids.length||ids.some((id,i)=>id!==confirmados[i])){
     await panel();return say("No se ha podido verificar toda la asignación. Puedes actualizar y reintentar sin duplicarla.");
    }
+   await panel();
    delete pendientes[huella];sessionStorage.setItem("alega_asignaciones_pendientes",JSON.stringify(pendientes));
-   await panel();say("Asignado a "+ids.length+" jugadores.");
+   say("Asignado a "+ids.length+" jugadores.");
   }catch(e){try{await panel()}catch{}say("Resultado incierto. Puedes reintentar la misma asignación: el sistema evitará duplicarla.")}
   finally{boton.disabled=false}};
  t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
