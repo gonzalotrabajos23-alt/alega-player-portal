@@ -34,15 +34,44 @@
       return { conectado: true, rol: perfil.rol };
     }
 
+    // Convierte las filas que ya utiliza el selector de plantillas de Alega Player
+    // al JSONB que consume el portal de jugadores.
+    function convertirFilas(rows) {
+      let bloque = "";
+      const ejercicios = [];
+      (rows || []).forEach(r => {
+        if (r && Object.prototype.hasOwnProperty.call(r, "b")) {
+          bloque = r.b || "";
+          return;
+        }
+        const nombre = r?.e ?? r?.c?.[0];
+        if (!nombre) return;
+        const series = r.s || [{ v: (r.c || []).slice(1, 7) }];
+        ejercicios.push({
+          bloque,
+          ejercicio: nombre,
+          obs: r.o ?? r.c?.[7] ?? "",
+          series: series.map(x => ({
+            reps: x?.v?.[0] || "",
+            rir: x?.v?.[1] || "",
+            kg: x?.v?.[2] || "",
+            segs: x?.v?.[3] || "",
+            rest: x?.v?.[5] || ""
+          }))
+        });
+      });
+      return ejercicios;
+    }
+
     async function enviarTarea({
-      jugadores, nombre, fecha, ejercicios, tipo = "Fuerza",
+      jugadores, nombre, fecha, ejercicios, filas, tipo = "Fuerza",
       observaciones = "", solicitud_id = uuid()
     }) {
       await comprobarConexion();
       if (!Array.isArray(jugadores) || jugadores.length === 0) error("Selecciona al menos un jugador.");
       if (!nombre?.trim()) error("La sesión necesita un nombre.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) error("La fecha debe tener formato AAAA-MM-DD.");
-      if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
+      ejercicios = ejercicios || convertirFilas(filas);\n      if (!Array.isArray(ejercicios) || ejercicios.length === 0) error("La sesión no contiene ejercicios.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(solicitud_id)) {
         error("El identificador de envío debe ser un UUID válido.");
       }
@@ -114,7 +143,7 @@
     }
 
     return Object.freeze({
-      comprobarConexion, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
+      comprobarConexion, convertirFilas, enviarTarea, obtenerTareas, obtenerRegistros, cancelarTarea
     });
   }
 
