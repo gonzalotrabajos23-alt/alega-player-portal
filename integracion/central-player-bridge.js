@@ -40,18 +40,25 @@
     }
 
     async function enviarHoja({ hoja, jugadores, fecha, tipo = "Fuerza", observaciones = "", solicitud_id } = {}) {
-      if (!hoja || !Array.isArray(hoja.rows)) {
+      // AlegaSync.obtenerPlantillas() devuelve { id, data }; el Artifact original
+      // puede trabajar directamente con el documento plano. Admitimos ambos.
+      const datosHoja = hoja?.data && typeof hoja.data === "object" ? hoja.data : hoja;
+      const filas = datosHoja?.rows;
+      if (!hoja || !Array.isArray(filas)) {
         throw new Error("Selecciona una hoja del Ordenador Central con filas.");
       }
-      const nombre = hoja.name || hoja.f || "Sesión de fuerza";
-      const clave = claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones });
+      const nombre = datosHoja.name || datosHoja.f || hoja.name || hoja.f || "Sesión de fuerza";
+      const clave = claveSolicitud({
+        hoja: { ...hoja, rows: filas, name: nombre },
+        jugadores, fecha, tipo, observaciones
+      });
       const idSolicitud = solicitud_id || leerPendiente(clave) || uuid();
       if (!solicitud_id) guardarPendiente(clave, idSolicitud);
       const resultado = await sync.enviarTarea({
         jugadores,
         nombre,
         fecha,
-        filas: hoja.rows,
+        filas,
         tipo,
         observaciones,
         solicitud_id: idSolicitud
