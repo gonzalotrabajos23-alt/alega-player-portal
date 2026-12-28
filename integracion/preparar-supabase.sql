@@ -1,9 +1,14 @@
 -- Propuesta de migración para la integración Ordenador Central ↔ Alega Player.
 -- Revisada contra el esquema actual. NO ejecutar automáticamente desde la aplicación.
--- Añade escritura de documentos solo a preparadores y habilita Realtime.
+-- Añade permisos de tabla + políticas RLS para escritura staff en docs.
+-- Habilita Postgres Changes para docs, tareas y registros.
 -- No modifica filas existentes ni las políticas de tareas/registros.
 
 begin;
+
+-- Los GRANT habilitan el acceso a través de Data API; RLS sigue limitando
+-- qué filas puede escribir cada usuario. Solo preparadores pasan private.es_staff().
+grant select, insert, update, delete on table public.docs to authenticated;
 
 do $$
 begin
@@ -75,3 +80,7 @@ commit;
 -- from pg_policies
 -- where schemaname = 'public' and tablename = 'docs'
 -- order by policyname;
+--
+-- select has_table_privilege('authenticated', 'public.docs', 'INSERT'),
+--        has_table_privilege('authenticated', 'public.docs', 'UPDATE'),
+--        has_table_privilege('authenticated', 'public.docs', 'DELETE');
