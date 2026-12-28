@@ -132,10 +132,10 @@
         if (ch === '"') {
           if (entreComillas && texto[i + 1] === '"') { celda += '"'; i++; }
           else entreComillas = !entreComillas;
-        } else if (ch === "\t && !entreComillas) {
+        } else if (ch === "\t" && !entreComillas) {
           fila.push(celda); celda = "";
-        } else if ((ch === "\n || ch === "\r) && !entreComillas) {
-          if (ch === "\r && texto[i + 1] === "\n) i++;
+        } else if ((ch === "\n" || ch === "\r") && !entreComillas) {
+          if (ch === "\r" && texto[i + 1] === "\n") i++;
           fila.push(celda); celda = "";
           if (fila.some(valor => valor !== "")) filas.push(fila);
           fila = [];
