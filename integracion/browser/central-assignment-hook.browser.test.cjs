@@ -23,9 +23,11 @@ window.alegaCentralBridge={
 };
 document.getElementById("assign").onclick=function(){
  setTimeout(()=>window.savedSheets.push(
-  {id:"hoja-uno",data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}},
-  {id:"hoja-dos",data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
+  {id:"hoja-uno",data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
  ),20);
+ setTimeout(()=>window.savedSheets.push(
+  {id:"hoja-dos",data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza A",rows:[{e:"Sentadilla"}]}}
+ ),350);
 };
 </script>
 <script src="/central-assignment-hook.js"></script>
