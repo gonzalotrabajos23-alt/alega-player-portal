@@ -150,6 +150,7 @@ function fakeWriteSupabase(profile = {
   op_id: null
 }) {
   const writes = [];
+  const docs = new Map();
   return {
     auth: {
       async getUser() {
@@ -171,11 +172,19 @@ function fakeWriteSupabase(profile = {
         return q;
       }
       if (table === "docs") {
+        const filters = {};
         const q = {
-          upsert(row, options) { writes.push({ row, options }); q.row = row; return q; },
+          upsert(row, options) {
+            writes.push({ row, options });
+            q.row = row;
+            docs.set(row.coleccion + "/" + row.id, row);
+            return q;
+          },
           select() { return q; },
+          eq(key, value) { filters[key] = value; return q; },
           async maybeSingle() {
-            return { data: { coleccion: q.row.coleccion, id: q.row.id, updated_at: q.row.updated_at }, error: null };
+            if (q.row) return { data: { coleccion: q.row.coleccion, id: q.row.id, updated_at: q.row.updated_at }, error: null };
+            return { data: docs.get(filters.coleccion + "/" + filters.id) || null, error: null };
           }
         };
         return q;
@@ -220,4 +229,38 @@ test("valida rutas y colecciones antes de escribir", async () => {
   const db = window.AlegaDbCompat.crear(fakeWriteSupabase());
   await assert.rejects(db.put("hojas", { rows: [] }), /formato coleccion\/id/);
   await assert.rejects(db.put("perfiles/u1", { rol: "preparador" }), /no habilitada/);
+});
+
+
+test("doc(id).set, get y update conservan el estilo de referencias Firestore", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("jugadores").doc("j-9");
+
+  const antes = await ref.get();
+  assert.equal(antes.exists, false);
+
+  await ref.set({ nom: "Jugador", dor: 9 });
+  const despues = await ref.get();
+  assert.equal(despues.exists, true);
+  assert.equal(despues.data().nom, "Jugador");
+
+  await ref.update({ dor: 10 });
+  const actualizado = await ref.get();
+  assert.equal(actualizado.data().nom, "Jugador");
+  assert.equal(actualizado.data().dor, 10);
+  assert.equal(sb.writes.length, 2);
+});
+
+test("doc(id).set con merge conserva los campos no enviados", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("hojas").doc("h-2");
+
+  await ref.set({ name: "Fuerza", rows: [1] });
+  await ref.set({ rows: [2] }, { merge: true });
+
+  const doc = await ref.get();
+  assert.equal(doc.data().name, "Fuerza");
+  assert.deepEqual(doc.data().rows, [2]);
 });
