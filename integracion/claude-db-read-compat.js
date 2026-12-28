@@ -37,6 +37,18 @@
       }
     }
 
+    async function eliminarDocumento(nombre, id, message) {
+      validarColeccion(nombre);
+      await comprobarStaff();
+      const { error: deleteError } = await sb.from(tabla)
+        .delete()
+        .eq("coleccion", nombre)
+        .eq("id", id);
+      if (deleteError) throw new Error("No se pudo eliminar " + nombre + "/" + id + ": " + deleteError.message);
+      if (message && typeof opciones.onMessage === "function") opciones.onMessage(message);
+      return { coleccion: nombre, id, deleted: true };
+    }
+
     async function put(path, data, message) {
       if (typeof path !== "string") throw new Error("La ruta del documento no es válida.");
       const partes = path.split("/");
@@ -45,7 +57,10 @@
       }
       const coleccion = validarColeccion(partes[0]);
       const id = partes[1];
-      if (!data || typeof data !== "object" || Array.isArray(data)) {
+      // Compatibilidad exacta con put(path,data,ok) del Artifact:
+      // data truthy => set; data falsy => delete.
+      if (!data) return eliminarDocumento(coleccion, id, message);
+      if (typeof data !== "object" || Array.isArray(data)) {
         throw new Error("El documento debe ser un objeto.");
       }
       let copia;
@@ -133,6 +148,9 @@
           const actual = await obtenerDocumento(nombre, id);
           if (!actual) throw new Error("No existe el documento " + nombre + "/" + id + ".");
           return put(nombre + "/" + id, { ...actual.data, ...clone(patch) });
+        },
+        async delete() {
+          return eliminarDocumento(nombre, id);
         }
       });
     }
