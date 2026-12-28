@@ -15,6 +15,10 @@ window.currentTasks=[{
  ejercicios:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90}]}],
  registro:{estado:"completada",series:[{orden:0,serie:1,realizado:true,kg:80,reps:8,rir:2}],
  comentario:"Bien",molestias:"Tirantez leve",motivo:"",plan:[{ejercicio:"Sentadilla",series:[{kg:70,reps:8,rir:2,rest:90}]}]}
+},{
+ id:"tarea-2",fecha:"2026-12-30",nombre:"Fuerza B",cancelada:false,
+ ejercicios:[{ejercicio:"Peso muerto",series:[{kg:100,reps:5,rir:3}]}],
+ registro:{estado:"en_curso",series:[{orden:0,serie:1,realizado:null,kg:100,reps:5,rir:3}],comentario:"En ejecución"}
 }];
 window.stopRealtimeCalled=false;
 window.realtimeCallback=null;
@@ -51,6 +55,8 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
  assert.match(visible,/Real: 80 kg/);
  assert.match(visible,/descanso 90 s/);
  assert.match(visible,/Tirantez leve/);
+ assert.match(visible,/En curso/);
+ assert.match(visible,/Fuerza B/);
  await page.evaluate(()=>{
   window.currentTasks[0].registro.comentario="Actualizado por Realtime";
   window.realtimeCallback({tabla:"registros",payload:{}});
