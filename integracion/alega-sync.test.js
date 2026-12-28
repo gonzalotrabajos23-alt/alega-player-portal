@@ -36,7 +36,7 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
       ejercicio: "Peso muerto",
       obs: "Controlar la bajada",
       series: [
-        { reps: "4", rir: "2", kg: "80", segs: "", rest: "120" },
+        { reps: "4", rir: "2", kg: "80", segs: "", rest: "120", tempo: "" },
         { reps: "4", rir: "2", kg: "85", segs: "", rest: "120", tempo: "" }
       ]
     },
@@ -45,7 +45,7 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
       ejercicio: "Peso muerto rumano",
       obs: "",
       series: [
-        { reps: "3", rir: "", kg: "43", segs: " tempo ", rest: "90" }
+        { reps: "3", rir: "", kg: "43", segs: " tempo ", rest: "90", tempo: "" }
       ]
     }
   ]);
@@ -66,7 +66,8 @@ test("admite filas antiguas con c cuando no existe s", () => {
       rir: "2",
       kg: "100",
       segs: "",
-      rest: "150"
+      rest: "150",
+      tempo: ""
     }]
   }]);
 });
@@ -90,7 +91,8 @@ test("mantiene la conversión de series de siete posiciones usada por Alega Play
       rir: "2",
       kg: "100",
       segs: "3",
-      rest: "120"
+      rest: "120",
+      tempo: "dato legado"
     }]
   }]);
 });
