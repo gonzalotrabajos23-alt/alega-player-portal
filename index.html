@@ -182,6 +182,7 @@ $("syncbtn").onclick=async()=>{
  // Las hojas del ordenador central son asignaciones individuales; convertirlas también en tareas visibles para el jugador.
  const hojas=backup.hojas&&typeof backup.hojas==="object"&&!Array.isArray(backup.hojas)?Object.entries(backup.hojas):[];
  const taskRows=[],omitidas=[];
+ let canceladas=[];
  const uuidHoja=async id=>{
   const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("alega-hoja:"+id));
   const b=Array.from(new Uint8Array(hash).slice(0,16));b[6]=(b[6]&15)|0x50;b[8]=(b[8]&63)|0x80;
@@ -211,7 +212,7 @@ $("syncbtn").onclick=async()=>{
    const actuales=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios,cancelada").in("jugador_id",jugadores);
    if(actuales.error)throw actuales.error;
    const coincide=(x,y)=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios);
-   const canceladas=taskRows.filter(x=>actuales.data.some(y=>coincide(x,y)&&y.cancelada===true));
+   canceladas=taskRows.filter(x=>actuales.data.some(y=>coincide(x,y)&&y.cancelada===true));
    const nuevas=taskRows.filter(x=>!actuales.data.some(y=>coincide(x,y)));
    for(let i=0;i<nuevas.length;i+=40){
     const lote=nuevas.slice(i,i+40);
