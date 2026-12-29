@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - integracion-ordenador-central
+      - feature/player-entrenamientos-carga
   pull_request:
     branches:
       - main
+      - integracion-ordenador-central
   workflow_dispatch:
 
 permissions:
