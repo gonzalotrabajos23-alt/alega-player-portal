@@ -150,7 +150,47 @@ async function panel(){
  return true;
 }
 
-$("syncbtn").onclick=async()=>{const file=$("syncfile").files&&$("syncfile").files[0],status=$("syncstatus"),btn=$("syncbtn");if(!file){status.textContent="Selecciona primero el archivo JSON.";return}if(file.size>10*1024*1024){status.textContent="El archivo supera el límite de 10 MB.";return}let backup;try{backup=JSON.parse(await file.text())}catch(e){status.textContent="El archivo no contiene un JSON válido.";return}const cols=["jugadores","ejercicios","hojas","modelos","cal","pista"],present=cols.filter(col=>Object.prototype.hasOwnProperty.call(backup,col)),rows=[],counts={};if(!present.includes("jugadores")||!present.includes("ejercicios")){status.textContent="La copia debe incluir las colecciones «jugadores» y «ejercicios». No se ha importado nada.";return}for(const col of present){const group=backup[col];if(!group||typeof group!=="object"||Array.isArray(group)){status.textContent="La colección «"+col+"» no tiene el formato esperado. No se ha importado nada.";return}const entries=Object.entries(group);counts[col]=entries.length;for(const [id,data] of entries){if(!id||!data||typeof data!=="object"||Array.isArray(data)){status.textContent="Hay un registro no válido en «"+col+"». No se ha importado nada.";return}rows.push({coleccion:col,id,data})}}if(!rows.length){status.textContent="La copia no contiene registros.";return}const detalle=cols.map(c=>c+": "+counts[c]).join("\n");if(!confirm("Se añadirán o actualizarán "+rows.length+" registros en la base de datos de Alega Player.\n\n"+detalle+"\n\nNo se borrarán datos ausentes en el archivo. ¿Continuar?"))return;btn.disabled=true;let done=0;status.textContent="Validación correcta. Importando…";try{for(let i=0;i<rows.length;i+=40){const q=await sb.from("docs").upsert(rows.slice(i,i+40),{onConflict:"coleccion,id"});if(q.error)throw q.error;done+=Math.min(40,rows.length-i);status.textContent="Importados "+done+" de "+rows.length+" registros…"}status.textContent="Sincronización terminada: "+done+" registros. No se han borrado datos ni modificado cuentas, tareas o respuestas. Actualizando panel…";await Promise.all([cuentas(),panel()]);status.textContent="Sincronización terminada: "+done+" registros. El catálogo y las sesiones del ordenador central ya están actualizados en Alega Player."}catch(e){status.textContent="Se han importado "+done+" de "+rows.length+" registros. No se ha borrado nada. Puedes volver a importar el mismo archivo para completar la sincronización. Error: "+(e.message||"sin detalle")}finally{btn.disabled=false}};
+$("syncbtn").onclick=async()=>{
+ const file=$("syncfile").files&&$("syncfile").files[0],status=$("syncstatus"),btn=$("syncbtn");
+ if(!file){status.textContent="Selecciona primero el archivo JSON.";return}
+ if(file.size>10*1024*1024){status.textContent="El archivo supera el límite de 10 MB.";return}
+ let backup;try{backup=JSON.parse(await file.text())}catch(e){status.textContent="El archivo no contiene un JSON válido.";return}
+ const cols=["jugadores","ejercicios","hojas","modelos","cal","pista"],present=cols.filter(col=>Object.prototype.hasOwnProperty.call(backup,col)),rows=[],counts={};
+ if(!present.includes("jugadores")||!present.includes("ejercicios")){status.textContent="La copia debe incluir las colecciones «jugadores» y «ejercicios». No se ha importado nada.";return}
+ for(const col of present){
+  const group=backup[col];
+  if(!group||typeof group!=="object"||Array.isArray(group)){status.textContent="La colección «"+col+"» no tiene el formato esperado. No se ha importado nada.";return}
+  const entries=Object.entries(group);counts[col]=entries.length;
+  for(const [id,data] of entries){if(!id||!data||typeof data!=="object"||Array.isArray(data)){status.textContent="Hay un registro no válido en «"+col+"». No se ha importado nada.";return}rows.push({coleccion:col,id,data})}
+ }
+ if(!rows.length){status.textContent="La copia no contiene registros.";return}
+ // Las hojas del ordenador central son asignaciones individuales; convertirlas también en tareas visibles para el jugador.
+ const hojas=backup.hojas&&typeof backup.hojas==="object"&&!Array.isArray(backup.hojas)?Object.entries(backup.hojas):[];
+ const taskRows=[],omitidas=[];
+ const uuidHoja=async id=>{
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("alega-hoja:"+id));
+  const b=Array.from(new Uint8Array(hash).slice(0,16));b[6]=(b[6]&15)|0x50;b[8]=(b[8]&63)|0x80;
+  const h=b.map(x=>x.toString(16).padStart(2,"0")).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+ };
+ for(const [id,h] of hojas){
+  if(!h||typeof h.pid!=="string"||!h.pid||typeof h.f!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(h.f)||!Array.isArray(h.rows)||!backup.jugadores||!Object.prototype.hasOwnProperty.call(backup.jugadores,h.pid)){omitidas.push(id);continue}
+  const ejercicios=plano(h.rows);
+  if(!ejercicios.length){omitidas.push(id);continue}
+  taskRows.push({solicitud_id:await uuidHoja(id),jugador_id:h.pid,tipo:"Fuerza",nombre:h.name||"Sesión de fuerza",fecha:h.f,ejercicios,cancelada:false});
+ }
+ const detalle=cols.map(c=>c+": "+(counts[c]||0)).join("\n")+"\nAsignaciones del ordenador central que se publicarán en Sesiones: "+taskRows.length+(omitidas.length?"\nHojas omitidas por datos incompletos: "+omitidas.length:"");
+ if(!confirm("Se añadirán o actualizarán "+rows.length+" documentos y se sincronizarán las asignaciones indicadas.\n\n"+detalle+"\n\nNo se borrarán registros ni se modificarán respuestas de jugadores. ¿Continuar?"))return;
+ btn.disabled=true;let done=0,tasksDone=0;status.textContent="Validación correcta. Importando…";
+ try{
+  for(let i=0;i<rows.length;i+=40){const q=await sb.from("docs").upsert(rows.slice(i,i+40),{onConflict:"coleccion,id"});if(q.error)throw q.error;done+=Math.min(40,rows.length-i);status.textContent="Importados "+done+" de "+rows.length+" documentos…"}
+  for(let i=0;i<taskRows.length;i+=40){const q=await sb.from("tareas").upsert(taskRows.slice(i,i+40),{onConflict:"solicitud_id,jugador_id",ignoreDuplicates:true});if(q.error)throw q.error;tasksDone+=Math.min(40,taskRows.length-i);status.textContent="Sincronizadas "+tasksDone+" de "+taskRows.length+" sesiones…"}
+  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" asignaciones. Actualizando panel…";
+  await Promise.all([cuentas(),panel()]);
+  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" asignaciones. Las sesiones del ordenador central ya están publicadas en Alega Player."+(omitidas.length?" Hojas omitidas: "+omitidas.length+".":"");
+ }catch(e){status.textContent="Importados "+done+" de "+rows.length+" documentos y sincronizadas "+tasksDone+" de "+taskRows.length+" asignaciones. No se ha borrado nada. Puedes volver a importar el mismo archivo para completar la sincronización. Error: "+(e.message||"sin detalle")}
+ finally{btn.disabled=false}
+};
 $("jtab-ent").onclick=()=>vistaJugador("entrenamientos");$("jtab-carga").onclick=()=>vistaJugador("carga");$("carga-ejercicio").onchange=renderCarga;
 $("login").onsubmit=async e=>{e.preventDefault();say("");const u=$("u").value.trim().toLowerCase(),password=$("p").value;$("p").value="";
  const {error}=await sb.auth.signInWithPassword({email:u.includes("@")?u:u+"@"+CFG.dominio,password});
