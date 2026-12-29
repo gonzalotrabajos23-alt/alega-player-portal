@@ -208,23 +208,26 @@ $("syncbtn").onclick=async()=>{
   for(let i=0;i<rows.length;i+=40){const q=await sb.from("docs").upsert(rows.slice(i,i+40),{onConflict:"coleccion,id"});if(q.error)throw q.error;done+=Math.min(40,rows.length-i);status.textContent="Importados "+done+" de "+rows.length+" documentos…"}
   if(taskRows.length){
    const jugadores=[...new Set(taskRows.map(x=>x.jugador_id))];
-   const actuales=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios").in("jugador_id",jugadores);
+   const actuales=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios,cancelada").in("jugador_id",jugadores);
    if(actuales.error)throw actuales.error;
-   const nuevas=taskRows.filter(x=>!actuales.data.some(y=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios)));
+   const coincide=(x,y)=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios);
+   const canceladas=taskRows.filter(x=>actuales.data.some(y=>coincide(x,y)&&y.cancelada===true));
+   const nuevas=taskRows.filter(x=>!actuales.data.some(y=>coincide(x,y)));
    for(let i=0;i<nuevas.length;i+=40){
     const lote=nuevas.slice(i,i+40);
     const q=await sb.from("tareas").upsert(lote,{onConflict:"solicitud_id,jugador_id",ignoreDuplicates:true});
     if(q.error)throw q.error;
     tasksDone+=lote.length;status.textContent="Enviadas "+tasksDone+" de "+nuevas.length+" asignaciones nuevas…";
    }
-   const ver=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios").in("jugador_id",jugadores);
+   const ver=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios,cancelada").in("jugador_id",jugadores);
    if(ver.error)throw ver.error;
-   const faltan=taskRows.filter(x=>!(ver.data||[]).some(y=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios)));
+   const faltan=taskRows.filter(x=>!(ver.data||[]).some(y=>coincide(x,y)));
    if(faltan.length)throw Error("La base de datos no confirmó "+faltan.length+" asignaciones.");
   }
   status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones verificadas. Actualizando panel…";
   const [okC,okP]=await Promise.all([cuentas(),panel()]);
-  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones verificadas. Las sesiones del ordenador central están publicadas en Alega Player."+(taskRows.length>tasksDone?" "+(taskRows.length-tasksDone)+" asignaciones ya existían y no se han duplicado.":"")+(omitidas.length?" Hojas omitidas: "+omitidas.length+".":"")+(!okP?" No se pudo refrescar el panel; pulsa «Actualizar».":"");
+  const yaExistian=taskRows.length-tasksDone-canceladas.length;
+  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones verificadas. Las sesiones del ordenador central están sincronizadas en Alega Player."+(yaExistian>0?" "+yaExistian+" asignaciones ya existían y no se han duplicado.":"")+(canceladas.length?" "+canceladas.length+" coinciden con sesiones canceladas y no se han reactivado.":"")+(omitidas.length?" Hojas omitidas: "+omitidas.length+".":"")+(!okP?" No se pudo refrescar el panel; pulsa «Actualizar».":"");
  }catch(e){status.textContent="Importados "+done+" de "+rows.length+" documentos y procesadas "+tasksDone+" asignaciones nuevas. No se ha borrado nada. Puedes volver a importar el mismo archivo para completar la sincronización. Error: "+(e.message||"sin detalle")}
 
  finally{btn.disabled=false}
