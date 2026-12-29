@@ -70,6 +70,8 @@ test("las pestañas, los gráficos y el historial usan solo series realmente rea
         { ejercicio: "Sentadilla", serie: 1, realizado: true, kg: "55", reps: "10", rir: "3" }
       ] }
     ];
+    window.testTasks = tareas;
+    window.testRecords = registros;
     document.getElementById("carga-periodo").value = "todo";
     window.experiencia = window.AlegaPlayerExperience.crear();
     window.experiencia.establecerDatos(tareas, registros);
@@ -79,7 +81,15 @@ test("las pestañas, los gráficos y el historial usan solo series realmente rea
   await page.locator("#tab-carga").click();
   assert.equal(await page.locator("#panel-carga").isVisible(), true);
   assert.equal(await page.locator("#panel-entrenamientos").isVisible(), false);
-  await page.getByText("Peso máximo utilizado por sesión").waitFor();
+  const estado = await page.evaluate(() => ({
+    ejercicio: document.getElementById("carga-ejercicio").value,
+    periodo: document.getElementById("carga-periodo").value,
+    contenido: document.getElementById("carga-contenido").innerText,
+    historial: window.AlegaPlayerExperience.construirHistorial(window.testTasks, window.testRecords).map(x => ({
+      nombre: x.nombre, series: x.series.length, fechas: x.series.map(s => s.fechaMs)
+    }))
+  }));
+  assert.match(estado.contenido, /Peso máximo utilizado por sesión/, JSON.stringify(estado));
   assert.equal(await page.locator("#carga-contenido .load-chart").count(), 2);
   assert.match(await page.locator("#carga-contenido").innerText(), /75 kg/);
   assert.match(await page.locator("#carga-contenido").innerText(), /Sentadilla/);
