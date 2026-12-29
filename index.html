@@ -217,11 +217,9 @@ $("syncbtn").onclick=async()=>{
     if(q.error)throw q.error;
     tasksDone+=lote.length;status.textContent="Enviadas "+tasksDone+" de "+nuevas.length+" asignaciones nuevas…";
    }
-   const ids=taskRows.map(x=>x.solicitud_id);
-   const ver=await sb.from("tareas").select("solicitud_id,jugador_id").in("solicitud_id",ids);
+   const ver=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios").in("jugador_id",jugadores);
    if(ver.error)throw ver.error;
-   const pares=new Set((ver.data||[]).map(x=>x.solicitud_id+"|"+x.jugador_id));
-   const faltan=taskRows.filter(x=>!pares.has(x.solicitud_id+"|"+x.jugador_id));
+   const faltan=taskRows.filter(x=>!(ver.data||[]).some(y=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios)));
    if(faltan.length)throw Error("La base de datos no confirmó "+faltan.length+" asignaciones.");
   }
   status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones verificadas. Actualizando panel…";
