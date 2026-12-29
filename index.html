@@ -1,20 +1,60 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alega Cantabria · Acceso</title>
-<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}</style></head><body>
+<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}
+.player-tabs{display:flex;gap:8px;position:sticky;top:0;z-index:3;background:#0f1626;padding:8px 0}
+.player-tabs button{flex:1;background:#1b2942;color:#e8edf7;border-color:#405273}
+.player-tabs button[aria-pressed="true"]{background:#8fb0ff;color:#0f1626;border-color:#8fb0ff}
+.exercise-media{display:grid;gap:10px;margin:12px 0;padding:10px;background:#131f34;border:1px solid #33415f;border-radius:12px}
+.exercise-media img,.exercise-media video,.exercise-media iframe{display:block;width:100%;max-width:100%;max-height:360px;aspect-ratio:16/9;object-fit:contain;border:0;border-radius:8px;background:#080d17}
+.exercise-media iframe{min-height:220px}
+.load-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.load-controls label{display:grid;gap:4px;font-size:13px;color:#aebbd2}
+.load-controls select{width:100%;min-width:0;background:#131f34;color:#e8edf7}
+.load-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:14px 0}
+.load-metric{display:grid;gap:6px;padding:12px;background:#131f34;border:1px solid #33415f;border-radius:10px}
+.load-metric span,.helper-text{font-size:13px;color:#aebbd2}
+.load-metric strong{font-size:20px}
+.chart-wrap{overflow-x:auto;margin:8px 0 18px;padding:8px;background:#131f34;border:1px solid #33415f;border-radius:10px}
+.load-chart{display:block;width:100%;min-width:320px;height:auto;overflow:visible}
+.chart-axis{fill:none;stroke:#52627d;stroke-width:1.5}
+.chart-line{fill:none;stroke:#8fb0ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart-point{fill:#8fb0ff;stroke:#0f1626;stroke-width:2}
+.chart-label{fill:#aebbd2;font-size:12px}
+.table-wrap{overflow-x:auto;margin:10px 0}
+.load-table{width:100%;border-collapse:collapse;min-width:480px;font-size:14px}
+.load-table th,.load-table td{padding:9px 7px;text-align:left;border-bottom:1px solid #33415f;white-space:nowrap}
+.load-table th{color:#aebbd2;font-weight:600}
+.empty-state{padding:14px;background:#131f34;border-radius:10px;color:#aebbd2}
+@media(max-width:520px){.load-controls{grid-template-columns:1fr}.exercise-media iframe{min-height:190px}}
+[hidden]{display:none}</style></head><body>
 <h1>Alega Cantabria</h1><p id="msg" role="status"></p>
 <form id="login"><input id="u" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required><input id="p" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required><button>Entrar</button></form>
 <form id="cambio" hidden><p>Elige tu contraseña (12 caracteres o más).</p><input id="n1" type="password" placeholder="Nueva" aria-label="Nueva contraseña" autocomplete="new-password" required><input id="n2" type="password" placeholder="Repítela" aria-label="Repite la contraseña" autocomplete="new-password" required><button>Guardar</button></form>
-<div id="jugador" hidden><h2>Mis entrenamientos</h2><div id="mis"></div></div>
+<div id="jugador" hidden><h2>Mi espacio</h2>
+<nav class="player-tabs" aria-label="Secciones del jugador">
+<button id="tab-entrenamientos" type="button" aria-pressed="true">Entrenamientos</button>
+<button id="tab-carga" type="button" aria-pressed="false">Carga</button>
+</nav>
+<section id="panel-entrenamientos"><div id="mis"></div></section>
+<section id="panel-carga" hidden>
+<div class="load-controls">
+<label for="carga-ejercicio">Ejercicio<select id="carga-ejercicio"></select></label>
+<label for="carga-periodo">Periodo<select id="carga-periodo"><option value="4s">Últimas 4 semanas</option><option value="3m">Últimos 3 meses</option><option value="6m">Últimos 6 meses</option><option value="todo">Todo el historial</option></select></label>
+</div>
+<div id="carga-contenido"></div>
+</section></div>
 <div id="cuentas" hidden><h2>Asignar entrenamiento</h2><select id="plan" aria-label="Entrenamiento"></select><input id="fecha" type="date" aria-label="Fecha"><div id="quien"></div><button id="asignar">Asignar</button>
 <h2>Entrenamientos y registros</h2><div id="reg"></div><h2>Cuentas de jugadores</h2><button id="recargar">Actualizar</button><div id="lista"></div></div>
 <button id="salir" hidden>Salir</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script src="./integracion/player-experience.js"></script>
 <script>
 // Rellenar. Datos públicos: nunca la clave secreta ni service_role
 const CFG={url:"https://utiyjwesoirwxubhqdnn.supabase.co",key:"sb_publishable_5m8pXXMZhjMImbQCR1R4kw_0zFv6Od5",dominio:"pruebas.alega.invalid"};
 const $=i=>document.getElementById(i),say=t=>$("msg").textContent=t;
 const sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage}});
+const experiencia=window.AlegaPlayerExperience.crear();
 function ver(v){for(const i of ["login","cambio","cuentas","jugador"])$(i).hidden=i!==v;$("salir").hidden=v==="login"}
-async function salir(m){await sb.auth.signOut({scope:"local"}).catch(()=>{});for(const i of ["lista","mis","reg","quien"])$(i).textContent="";ver("login");say(m||"")}
+async function salir(m){await sb.auth.signOut({scope:"local"}).catch(()=>{});for(const i of ["lista","mis","reg","quien"])$(i).textContent="";experiencia.establecerDatos([],[]);experiencia.seleccionarTab("entrenamientos");ver("login");say(m||"")}
 async function llamar(fn,body){const {data,error}=await sb.functions.invoke(fn,{body});if(!error)return data;
  let m="No hay conexión con el servidor.",s=error.context?.status;try{m=(await error.context.json()).error||m}catch(e){}
  if(s===401||s===403){await salir(m)}throw Error(m)}
@@ -60,7 +100,11 @@ const estados={completada:"completado",en_curso:"en curso",no_realizada:"no real
 async function mios(){
  const [t,r,c]=await Promise.all([sb.from("tareas").select("*").order("fecha",{ascending:false}),sb.from("registros").select("*"),sb.from("docs").select("data").eq("coleccion","ejercicios")]);
  if(t.error||r.error||c.error)return say("No se han podido cargar tus entrenamientos. Recarga la página.");
- const M=$("mis");M.textContent="";if(!t.data.length)el("p","Aún no tienes entrenamientos.",M);
+ const M=$("mis");M.textContent="";
+ const claveEjercicio=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("es");
+ const catalogo=new Map(c.data.map(x=>[claveEjercicio(x.data?.n),x.data]));
+ experiencia.establecerDatos(t.data,r.data);
+ if(!t.data.length)el("p","Aún no tienes entrenamientos.",M);
  t.data.forEach(tarea=>{let reg=r.data.find(x=>x.tarea_id===tarea.id);
   const final=()=>["completada","no_realizada"].includes(reg?.estado);
   const hoy=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date()),limite=new Date(tarea.fecha+"T12:00:00Z");limite.setUTCDate(limite.getUTCDate()+7);
@@ -74,9 +118,8 @@ async function mios(){
   if(final()&&!cerrado())el("p","Puedes corregirlo hasta el "+new Date(base()+172800000).toLocaleString("es-ES")+".",d);
   if(tarea.observaciones)el("p",tarea.observaciones,d);const campos=[];
   ejercicios.forEach((e,i)=>{if(!e)return;el("h3",(e.bloque?e.bloque+" · ":"")+e.ejercicio,d);if(e.obs)el("p",e.obs,d);
-   const cat=c.data.map(x=>x.data).find(x=>String(x.n||"").trim().toLowerCase()===e.ejercicio.trim().toLowerCase());
-   if(cat?.foto?.startsWith("data:image/")){const m=el("img","",d);m.src=cat.foto;m.alt=e.ejercicio}
-   if(/^https:/.test(cat?.v||"")){const a=el("a","Ver vídeo",d);a.href=cat.v;a.target="_blank";a.rel="noopener noreferrer"}
+   const cat=catalogo.get(claveEjercicio(e.ejercicio));
+   if(cat)window.AlegaPlayerExperience.renderMedia(cat,e.ejercicio,d);
    e.series.forEach((s,k)=>{const prev=(reg?.series||[]).find(x=>x.orden===i&&x.serie===k+1),et=" serie "+(k+1)+" "+e.ejercicio,f=el("div","",d);f.className="s";
     el("small","Serie "+(k+1)+(antiguo?"":". Previsto: "+previsto(s)),f);el("br","",f);
     const ins=["kg","reps","rir"].map(n=>{const x=el("input","",f);x.inputMode="decimal";x.placeholder=n;x.setAttribute("aria-label",n+et);x.value=prev?.[n]??"";return x});
