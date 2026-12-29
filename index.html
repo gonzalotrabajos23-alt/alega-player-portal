@@ -184,10 +184,18 @@ $("syncbtn").onclick=async()=>{
  btn.disabled=true;let done=0,tasksDone=0;status.textContent="Validación correcta. Importando…";
  try{
   for(let i=0;i<rows.length;i+=40){const q=await sb.from("docs").upsert(rows.slice(i,i+40),{onConflict:"coleccion,id"});if(q.error)throw q.error;done+=Math.min(40,rows.length-i);status.textContent="Importados "+done+" de "+rows.length+" documentos…"}
-  for(let i=0;i<taskRows.length;i+=40){const q=await sb.from("tareas").upsert(taskRows.slice(i,i+40),{onConflict:"solicitud_id,jugador_id",ignoreDuplicates:true});if(q.error)throw q.error;tasksDone+=Math.min(40,taskRows.length-i);status.textContent="Sincronizadas "+tasksDone+" de "+taskRows.length+" sesiones…"}
-  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" asignaciones. Actualizando panel…";
+  let nuevas=taskRows;
+  if(taskRows.length){
+   const jugadores=[...new Set(taskRows.map(x=>x.jugador_id))];
+   const actuales=await sb.from("tareas").select("jugador_id,fecha,nombre,ejercicios").in("jugador_id",jugadores);
+   if(actuales.error)throw actuales.error;
+   const firma=es=>JSON.stringify((es||[]).map(e=>({bloque:e.bloque||"",ejercicio:e.ejercicio||"",obs:e.obs||"",series:(e.series||[]).map(x=>({reps:x.reps||"",rir:x.rir||"",kg:x.kg||"",segs:x.segs||"",rest:x.rest||""}))})));
+   nuevas=taskRows.filter(x=>!actuales.data.some(y=>y.jugador_id===x.jugador_id&&y.fecha===x.fecha&&y.nombre===x.nombre&&firma(y.ejercicios)===firma(x.ejercicios)));
+  }
+  for(let i=0;i<nuevas.length;i+=40){const q=await sb.from("tareas").upsert(nuevas.slice(i,i+40),{onConflict:"solicitud_id,jugador_id",ignoreDuplicates:true});if(q.error)throw q.error;tasksDone+=Math.min(40,nuevas.length-i);status.textContent="Sincronizadas "+tasksDone+" de "+nuevas.length+" sesiones…"}
+  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones. Actualizando panel…";
   await Promise.all([cuentas(),panel()]);
-  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" asignaciones. Las sesiones del ordenador central ya están publicadas en Alega Player."+(omitidas.length?" Hojas omitidas: "+omitidas.length+".":"");
+  status.textContent="Sincronización terminada: "+done+" documentos y "+tasksDone+" nuevas asignaciones. Las sesiones del ordenador central ya están publicadas en Alega Player."+(taskRows.length>tasksDone?" "+(taskRows.length-tasksDone)+" asignaciones ya existían y no se han duplicado.":"")+(omitidas.length?" Hojas omitidas: "+omitidas.length+".":"");
  }catch(e){status.textContent="Importados "+done+" de "+rows.length+" documentos y sincronizadas "+tasksDone+" de "+taskRows.length+" asignaciones. No se ha borrado nada. Puedes volver a importar el mismo archivo para completar la sincronización. Error: "+(e.message||"sin detalle")}
  finally{btn.disabled=false}
 };
