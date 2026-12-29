@@ -53,7 +53,8 @@ test("las pestañas, los gráficos y el historial usan solo series realmente rea
     };
     const tareas = [
       { id: "t1", fecha: dia(10), nombre: "Fuerza A", ejercicios: [{ ejercicio: "Sentadilla", series: [] }, { ejercicio: "Peso muerto", series: [] }] },
-      { id: "t2", fecha: dia(3), nombre: "Fuerza B", ejercicios: [{ ejercicio: "Sentadilla", series: [] }] }
+      { id: "t2", fecha: dia(3), nombre: "Fuerza B", ejercicios: [{ ejercicio: "Sentadilla", series: [] }] },
+      { id: "t3", fecha: dia(45), nombre: "Fuerza antigua", ejercicios: [] }
     ];
     const registros = [
       { tarea_id: "t1", plan: [{ ejercicio: "Sentadilla" }, { ejercicio: "Peso muerto" }], series: [
@@ -64,8 +65,12 @@ test("las pestañas, los gráficos y el historial usan solo series realmente rea
       { tarea_id: "t2", plan: [{ ejercicio: "Sentadilla" }], series: [
         { orden: 0, serie: 1, realizado: true, kg: "70", reps: "8", rir: "2" },
         { orden: 0, serie: 2, realizado: true, kg: "75", reps: "6", rir: "1" }
+      ] },
+      { tarea_id: "t3", series: [
+        { ejercicio: "Sentadilla", serie: 1, realizado: true, kg: "55", reps: "10", rir: "3" }
       ] }
     ];
+    document.getElementById("carga-periodo").value = "todo";
     window.experiencia = window.AlegaPlayerExperience.crear();
     window.experiencia.establecerDatos(tareas, registros);
   });
@@ -78,9 +83,11 @@ test("las pestañas, los gráficos y el historial usan solo series realmente rea
   assert.equal(await page.locator("#carga-contenido .load-chart").count(), 2);
   assert.match(await page.locator("#carga-contenido").innerText(), /75 kg/);
   assert.match(await page.locator("#carga-contenido").innerText(), /Sentadilla/);
+  assert.equal(await page.locator("#carga-contenido tbody tr").count(), 5);
+  await page.locator("#carga-periodo").selectOption("4s");
   assert.equal(await page.locator("#carga-contenido tbody tr").count(), 4);
   await page.locator("#carga-periodo").selectOption("todo");
-  assert.equal(await page.locator("#carga-contenido tbody tr").count(), 4);
+  assert.equal(await page.locator("#carga-contenido tbody tr").count(), 5);
 });
 
 test("las fotos y los vídeos compatibles se muestran dentro del ejercicio y se rechazan protocolos inseguros", async () => {
