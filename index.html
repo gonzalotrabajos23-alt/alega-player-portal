@@ -106,6 +106,7 @@ async function mios(){
   const guardar=async estado=>{const series=[];
    for(const x of campos){const kg=leer(x.ins[0].value,500),reps=leer(x.ins[1].value,100,true),rir=leer(x.ins[2].value,10),hecha=x.sel.value==="si"?true:x.sel.value==="no"?false:null;
     if(kg===null||reps===null||rir===null)return say("Revisa los valores: kg 0 a 500, reps enteras 0 a 100, RIR 0 a 10.");
+    if(hecha===true&&(kg===""||reps===""))return say("En las series realizadas, indica los kg (usa 0 si es peso corporal) y las repeticiones.");
     if(hecha===false&&!x.mo.value.trim())return say("Indica el motivo de cada serie no hecha.");
     if(estado==="completada"&&hecha===null)return say("Marca cada serie como hecha o no hecha antes de completar.");
     series.push({orden:x.i,serie:x.serie,realizado:hecha,kg,reps,rir,motivo:hecha===false?x.mo.value.trim():""})}
