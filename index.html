@@ -191,7 +191,7 @@ $("syncbtn").onclick=async()=>{
  const firma=es=>JSON.stringify((es||[]).map(e=>({bloque:e.bloque||"",ejercicio:e.ejercicio||"",obs:e.obs||"",series:(e.series||[]).map(x=>({reps:String(x.reps??""),rir:String(x.rir??""),kg:String(x.kg??""),segs:String(x.segs??""),rest:String(x.rest??"")}))})));
  const candidatos=[];
  for(const [id,h] of hojas){
-  if(!h||typeof h.pid!=="string"||!h.pid||typeof h.f!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(h.f)||!Array.isArray(h.rows)||!backup.jugadores||!Object.prototype.hasOwnProperty.call(backup.jugadores,h.pid)){omitidas.push(id);continue}
+  if(!h||typeof h.pid!=="string"||!h.pid||typeof h.f!=="string"||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(h.f)||!Array.isArray(h.rows)||!backup.jugadores||!Object.prototype.hasOwnProperty.call(backup.jugadores,h.pid)){omitidas.push(id);continue}
   const ejercicios=plano(h.rows);
   if(!ejercicios.length||ejercicios.some(e=>!e.series.length)){omitidas.push(id);continue}
   candidatos.push({solicitud_id:await uuidHoja(id),jugador_id:h.pid,tipo:"Fuerza",nombre:String(h.name||"Sesión de fuerza").trim(),fecha:h.f,ejercicios,cancelada:false});
@@ -201,7 +201,7 @@ $("syncbtn").onclick=async()=>{
   const key=x.jugador_id+"|"+x.fecha+"|"+x.nombre+"|"+firma(x.ejercicios);
   if(vistos.has(key))continue;vistos.add(key);taskRows.push(x);
  }
- const detalle=cols.map(c=>c+": "+(counts[c]||0)).join("\\n")+"\\nAsignaciones válidas que se publicarán en Sesiones: "+taskRows.length+(omitidas.length?"\\nHojas omitidas por datos incompletos: "+omitidas.length:"");
+ const detalle=cols.map(c=>c+": "+(counts[c]||0)).join("\n")+"\nAsignaciones válidas que se publicarán en Sesiones: "+taskRows.length+(omitidas.length?"\\nHojas omitidas por datos incompletos: "+omitidas.length:"");
  if(!confirm("Se añadirán o actualizarán "+rows.length+" documentos y se sincronizarán las asignaciones indicadas.\\n\\n"+detalle+"\\n\\nNo se borrarán registros ni se modificarán respuestas de jugadores. ¿Continuar?"))return;
  btn.disabled=true;let done=0,tasksDone=0;status.textContent="Validación correcta. Importando…";
  try{
