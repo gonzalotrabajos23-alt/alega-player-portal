@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 
 const root = path.resolve(__dirname, "../..");
 const script = fs.readFileSync(path.join(root, "integracion/player-experience.js"), "utf8");
-const fixture = `<!doctype html><html lang="es"><body>
+const fixture = `<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body>
 <nav>
 <button id="tab-entrenamientos" aria-pressed="true">Entrenamientos</button>
 <button id="tab-carga" aria-pressed="false">Carga</button>
