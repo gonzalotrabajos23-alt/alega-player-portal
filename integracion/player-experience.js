@@ -323,6 +323,7 @@
         crearElemento("p", "Cuando completes ejercicios y registres las series realizadas, su evolución aparecerá aquí.", root, "empty-state");
         return;
       }
+      crearElemento("h2", item.nombre, root, "load-exercise-title");
 
       const inicio = periodoInicio($("carga-periodo")?.value || "todo");
       const series = item.series.filter(entry => inicio === null || entry.fechaMs >= inicio);
