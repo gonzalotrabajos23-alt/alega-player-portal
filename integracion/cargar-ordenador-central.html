@@ -84,16 +84,11 @@ small{color:#9eacc5}
         throw new Error("El archivo no parece ser el HTML completo del ordenador central.");
       }
 
-      // La configuración se lee del portal de jugadores, pero el HTML se
-      // ejecuta en el origen independiente del cargador.
-      const portal = await fetch(PLAYER_PORTAL_URL, { cache: "no-store", mode: "cors" });
-      if (!portal.ok) throw new Error("No se pudo leer la configuración del portal de jugadores.");
-      const portalHtml = await portal.text();
-      const cfg = portalHtml.match(/const CFG=\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\}/);
-      if (!cfg) throw new Error("No se encontró la configuración pública de Supabase.");
-
+      // Configuración publicable de Supabase. Esta clave anon ya forma
+      // parte del frontend y está protegida por RLS; nunca usar service_role.
+      // Mantener sincronizada con CFG de index.html.
+      const config = {"url":"https://utiyjwesoirwxubhqdnn.supabase.co","key":"sb_publishable_5m8pXXMZhjMImbQCR1R4kw_0zFv6Od5","dominio":"pruebas.alega.invalid"};
       const base = new URL("./", location.href).href;
-      const config = { url: cfg[1], key: cfg[2], dominio: cfg[3] };
       const closeScript = "</scr" + "ipt>";
       const bootstrap = [
         '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js">' + closeScript,
