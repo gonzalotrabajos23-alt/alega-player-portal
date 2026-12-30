@@ -2,6 +2,7 @@
 <style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button[aria-pressed="true"]{background:#d7e3ff;border-color:#8fb0ff;font-weight:700}.panel{border:1px solid #33415f;border-radius:8px;padding:12px;margin:10px 0}.metric{color:#b9c9e8;margin:8px 0}.chart{width:100%;height:auto;display:block;min-height:180px}.chart text{fill:#b9c9e8;font:12px system-ui}.chart line{stroke:#52617d;stroke-width:1}.chart polyline{fill:none;stroke:#8fb0ff;stroke-width:3}.chart circle{fill:#d7e3ff;stroke:#8fb0ff;stroke-width:2}#carga-tabla{width:100%;border-collapse:collapse;margin-top:12px}#carga-tabla th,#carga-tabla td{padding:8px;border-bottom:1px solid #33415f;text-align:left}#carga-tabla th{color:#b9c9e8}#carga-ejercicio{max-width:100%;min-width:220px}.reg-filtros{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px;align-items:end;background:#151e2e;border:1px solid #33415f;border-radius:12px;padding:12px;margin:10px 0}
 .reg-filtros label{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
 .reg-filtros input,.reg-filtros select{width:100%;min-width:0;box-sizing:border-box}
+.reg-filtros input[aria-invalid="true"]{border:2px solid #ef7777;outline:2px solid #ef777733;outline-offset:1px}
 #reg-limpiar{min-height:40px}
 #reg-resumen{color:#b9c9e8;font-size:.9rem;margin:8px 0}
 @media(max-width:620px){.reg-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -15,8 +16,8 @@
 <h2>Entrenamientos y registros</h2>
 <div id="reg-filtros" class="reg-filtros" aria-label="Filtros de entrenamientos">
  <label>Jugador<select id="reg-jugador" aria-label="Filtrar por jugador"><option value="">Todos los jugadores</option></select></label>
- <label>Desde<input id="reg-desde" type="date" aria-label="Fecha desde"></label>
- <label>Hasta<input id="reg-hasta" type="date" aria-label="Fecha hasta"></label>
+ <label>Desde<input id="reg-desde" type="date" aria-label="Fecha desde" aria-describedby="reg-resumen"></label>
+ <label>Hasta<input id="reg-hasta" type="date" aria-label="Fecha hasta" aria-describedby="reg-resumen"></label>
  <label>Estado<select id="reg-estado" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="no_realizada">No realizadas</option><option value="cancelada">Canceladas</option></select></label>
  <button id="reg-limpiar" type="button">Limpiar filtros</button>
 </div>
