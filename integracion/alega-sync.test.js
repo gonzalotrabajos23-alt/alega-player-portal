@@ -539,3 +539,17 @@ test("cancelarTarea rechaza cuentas que no son preparador antes de escribir", as
   await assert.rejects(api.cancelarTarea("tarea-1"), /no tiene permisos de preparador/);
   assert.deepEqual(sb.writes, []);
 });
+
+test("conserva valores numéricos cero en la conversión de series", () => {
+  const resultado = sync.convertirFilas([{
+    e: "Sentadilla",
+    s: [{ v: [5, 0, 0, 0, "", 0, 0] }]
+  }]);
+
+  assert.deepEqual(resultado, [{
+    bloque: "",
+    ejercicio: "Sentadilla",
+    obs: "",
+    series: [{ reps: 5, rir: 0, kg: 0, segs: 0, rest: 0, tempo: 0 }]
+  }]);
+});
