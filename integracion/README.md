@@ -225,3 +225,6 @@ La consulta de Security Advisors del proyecto (29/12/2026) mantiene dos avisos p
 - La protección de contraseñas filtradas de Supabase Auth está desactivada. Activarla mejora la política de credenciales.
 
 Estos avisos no son causados por los adaptadores de esta integración y no se han cambiado tablas ni políticas durante esta revisión. La aprobación de producción requiere revisar su impacto con el responsable del proyecto.
+
+
+El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos en la interfaz. Este comportamiento tiene una prueba Playwright específica.
