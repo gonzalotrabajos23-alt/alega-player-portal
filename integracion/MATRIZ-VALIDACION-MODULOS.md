@@ -39,7 +39,7 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 ## Evidencia y estado
 
 - **Superado:** carga del HTML original, autenticación del preparador, lectura de datos, asignación a ficha ficticia, visualización de la prescripción en Alega Player, registro completo por el jugador y retorno de la ejecución al panel del Ordenador Central.
-- **Superado:** CI automatizada del commit `2086697` superada (sintaxis, suite Node y pruebas de navegador Playwright con fixtures).
+- **Superado:** CI automatizada superada en la rama limpia `integration/central-clean` (run #285, commit `dd678b6`): sintaxis, pruebas de adaptadores Node y pruebas de navegador Playwright con Chromium.
 - **Pendiente:** validación manual de lectura y escritura de los módulos secundarios enumerados arriba.
 - **Pendiente:** concurrencia, asignación múltiple, reintentos y cancelaciones en escenarios controlados.
 - **Bloqueo de seguridad resuelto en código, pendiente de despliegue aislado:** el cargador ahora bloquea la ejecución si comparte origen con Alega Player y mantiene la sesión del ordenador central en un origen distinto. La configuración pública de Supabase queda embebida y contrastada con `index.html`; no se usa `service_role`. No alojar el cargador en el dominio del portal.
