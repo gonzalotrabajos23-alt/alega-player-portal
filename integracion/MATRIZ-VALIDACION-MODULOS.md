@@ -121,3 +121,18 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - El encabezado original de la hoja de fuerza define `v[4]` como `% RM`. La conversión de `alega-sync.js` no lo incorpora al JSONB de `tareas`; por tanto, se pierde en la asignación.
 - `v[6]` (tempo) sí se conserva como `tempo` en la tarea y aparece en el panel del preparador, pero `previsto()` de `index.html` no lo muestra al jugador.
 - Son dos comportamientos distintos: `% RM` no se transfiere; tempo se transfiere pero no se presenta al jugador. Debe decidirse el contrato funcional antes de implementar el soporte, y validarse junto con la vista del jugador. No se ha modificado el HTML ni el esquema de producción.
+
+## Inventario de escrituras del HTML original por módulo
+
+| Módulo original | Ruta de persistencia | Datos principales | Estado de contraste |
+|---|---|---|---|
+| Ficha de jugador | `jugadores/{id}` | `nom`, `dor`, `pos`, `ses`, `les`, `tests`, `peso`, `obj`, `foto`, `wl` | Contrato estático revisado; escritura completa del documento vía `write()` |
+| Catálogo de ejercicios | `ejercicios/{id}` | `n`, `z`, `b`, `m`, `mp`, `ms`, `src`, `v`, `foto` | Contrato estático revisado; alta, edición y borrado usan `put()` |
+| Hojas de fuerza | `hojas/{id}` | `pid`, `f`, `name`, `model`, `rows`, `real` (cuando existe) | Flujo principal de asignación validado; resto de operaciones pendiente de recorrido manual |
+| Modelos de fuerza | `modelos/{id}` | `name`, `rows` y metadatos de plantilla | Contrato estático revisado; persistencia por `put()` |
+| Calendario | `cal/{id}` | `f`, `t`, `h`, `k`, `ti`, `l`, `mo`, `n` | Contrato estático revisado; recorrido manual pendiente |
+| Carga de pista | `pista/{fecha}` | `f`, `ex` | Contrato estático revisado; recorrido manual pendiente |
+| Bienestar / RPE | `jugadores/{id}.wl` | Fecha, hora, intensidad, fatiga general/muscular, tratamiento, músculo y minutos | Importación TSV A:H contrastada; duplicidad de filas y guardado masivo requieren validación operativa |
+| PDF y copia de seguridad | Descarga local; lectura de las seis colecciones | PDF de sesión y JSON de backup | No escriben en Supabase; backup aborta si una colección llega a 1.000 filas para evitar exportación truncada |
+
+**Límite de validación:** salvo el flujo principal de hojas, esta tabla acredita el contrato de datos y la ruta de escritura observados, no un recorrido funcional completo de cada botón ni de todos los casos de error.
