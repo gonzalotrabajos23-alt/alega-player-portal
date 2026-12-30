@@ -52,3 +52,17 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 ## Regla de promoción
 
 No fusionar el PR ni desplegar a producción hasta revisar los resultados de esta matriz, confirmar el alcance de las rutas de escritura y hacer una última comprobación del estado de la base de datos.
+## Comprobación de estado Supabase (solo lectura)
+
+Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, sin ejecutar DDL ni modificar datos:
+
+- Proyecto activo y saludable, PostgreSQL 17.12.
+- No hay ramas de desarrollo Supabase disponibles en el proyecto; no se ha creado ninguna.
+- El historial de migraciones no contiene `20261230_atomic_docs_writes`.
+- Las funciones `alega_jsonb_deep_merge`, `alega_docs_set_merge` y `alega_docs_update` no existen en la base conectada. Por tanto, las rutas `set(data,{merge:true})` y `update(patch)` que dependen de esas RPC no están listas para uso en este proyecto.
+- En `public.docs`, RLS está habilitado. Las policies actuales permiten SELECT a usuarios autenticados conforme a `private.es_staff()` o, para la colección `ejercicios`, a jugadores con identidad asociada. INSERT, UPDATE y DELETE requieren `private.es_staff()`.
+- El rol `authenticated` dispone de privilegios SQL de tabla para SELECT/INSERT/UPDATE/DELETE; el acceso anónimo SELECT está denegado. Los privilegios de tabla no sustituyen las restricciones RLS.
+- El asesor de seguridad mantiene una advertencia: protección de contraseñas filtradas desactivada. No se ha cambiado esta configuración.
+
+**Conclusión:** la migración de escrituras atómicas sigue siendo una propuesta pendiente de entorno de desarrollo. No aplicar sobre producción como parte de esta integración.
+- **Superado (CI #447):** el commit documental `38cc57e530f15bffb64105ce3da3a8cabfca7fa9` ejecutó correctamente el workflow: comprobación de sintaxis, 63 pruebas Node y 12 pruebas Playwright con Chromium; todos los pasos finalizaron correctamente.
