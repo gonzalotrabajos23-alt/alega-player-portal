@@ -21,7 +21,7 @@
   }
 
   function crear(sb, opciones = {}) {
-    if (!sb?.from || !sb?.channel || !sb?.rpc) throw new Error("AlegaDbCompat necesita un cliente Supabase v2.");
+    if (!sb?.from || !sb?.channel) throw new Error("AlegaDbCompat necesita un cliente Supabase v2.");
     const tabla = opciones.tabla || "docs";
     const permitidas = new Set(opciones.colecciones || [
       "jugadores", "ejercicios", "hojas", "modelos", "cal", "pista"
@@ -162,6 +162,7 @@
             throw new Error("El documento debe ser un objeto.");
           }
           if (config?.merge) {
+            if (typeof sb.rpc !== "function") throw new Error("El cliente Supabase no admite las RPC de escritura atómica; aplica la migración antes de usar merge.");
             await comprobarStaff();
             const { data: guardado, error } = await sb.rpc("alega_docs_set_merge", {
               p_coleccion: nombre,
@@ -184,6 +185,7 @@
           if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
             throw new Error("La actualización debe ser un objeto.");
           }
+          if (typeof sb.rpc !== "function") throw new Error("El cliente Supabase no admite las RPC de escritura atómica; aplica la migración antes de usar update.");
           await comprobarStaff();
           const { data: guardado, error } = await sb.rpc("alega_docs_update", {
             p_coleccion: nombre,
