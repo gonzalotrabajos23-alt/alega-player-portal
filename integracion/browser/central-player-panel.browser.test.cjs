@@ -97,3 +97,34 @@ test("una respuesta de seguimiento que llega después del logout no restaura dat
  assert.doesNotMatch(await panel.locator(".content").innerText(),/Dato privado tras logout/);
  assert.equal(await panel.locator(".panel").evaluate(el=>el.classList.contains("open")),false);
 });
+
+test("una carga de jugadores pendiente no restaura nombres privados después del logout",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ const panel=page.locator("#alega-player-monitor");
+ await page.evaluate(()=>{
+  window.pendingPlayers=null;
+  window.alegaSync.obtenerJugadores=()=>new Promise(resolve=>{window.pendingPlayers=resolve});
+ });
+ await panel.locator("button.launcher").click();
+ await page.waitForFunction(()=>typeof window.pendingPlayers==="function");
+ await page.evaluate(()=>{
+  window.alegaSync=null;
+  window.alegaCentralBridge=null;
+  window.dispatchEvent(new Event("alega:central-logout"));
+  window.pendingPlayers([{id:"private-player",nombre:"Jugador privado",dorsal:99}]);
+ });
+ await page.waitForTimeout(100);
+ const selector=panel.getByRole("combobox");
+ assert.match(await selector.innerText(),/Inicia sesión como preparador/);
+ assert.doesNotMatch(await selector.innerText(),/Jugador privado/);
+ assert.equal(await panel.locator(".panel").evaluate(el=>el.classList.contains("open")),false);
+});
