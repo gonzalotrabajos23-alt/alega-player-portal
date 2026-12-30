@@ -48,7 +48,7 @@
       </section>`;
     const $ = selector => root.querySelector(selector);
     const launcher = $(".launcher"), panel = $(".panel"), select = $("select"), content = $(".content"), hint = $(".hint");
-    let stopRealtime = null, refreshTimer = null, requestSeq = 0;
+    let stopRealtime = null, refreshTimer = null, requestSeq = 0, realtimeSeq = 0;
 
     const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -158,11 +158,19 @@
       panel.classList.add("open");
       launcher.setAttribute("aria-expanded","true");
       if (!stopRealtime && window.alegaCentralBridge?.escuchar) {
-        window.alegaCentralBridge.escuchar(() => {
+        const subscriptionId = ++realtimeSeq;
+        const bridge = window.alegaCentralBridge;
+        bridge.escuchar(() => {
           clearTimeout(refreshTimer);
           refreshTimer = setTimeout(() => { if (panel.classList.contains("open")) cargar(); },250);
         }, error => { hint.textContent = error.message || "Realtime no disponible"; })
-        .then(stop => { if (panel.classList.contains("open")) stopRealtime = stop; else stop(); })
+        .then(stop => {
+          // Una suscripción lenta de una apertura anterior no debe quedarse
+          // activa ni sustituir el cleanup de una apertura posterior.
+          if (panel.classList.contains("open") && subscriptionId === realtimeSeq &&
+              window.alegaCentralBridge === bridge) stopRealtime = stop;
+          else stop();
+        })
         .catch(error => { hint.textContent = error.message || "No se pudo activar la actualización en directo"; });
       }
       cargarJugadores().then(cargar).catch(error => {
@@ -171,13 +179,17 @@
     }
     function cerrar() {
       requestSeq++;
+      realtimeSeq++;
       panel.classList.remove("open");
       launcher.setAttribute("aria-expanded","false");
       if (stopRealtime) { stopRealtime(); stopRealtime = null; }
       clearTimeout(refreshTimer);
     }
     launcher.addEventListener("click", () => panel.classList.contains("open") ? cerrar() : abrir());
-    $(".refresh").addEventListener("click", () => cargarJugadores().then(cargar));
+    $(".refresh").addEventListener("click", () => cargarJugadores().then(cargar).catch(error => {
+      content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron actualizar los jugadores.")+'</div>';
+      hint.textContent = "Error de consulta";
+    }));
     select.addEventListener("change", cargar);
     window.addEventListener("alega:central-authenticated", () => {
       if (panel.classList.contains("open")) cargarJugadores().then(cargar);
