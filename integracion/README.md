@@ -195,12 +195,20 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Las filas de bloque usan `{b}`.
 - Las filas de ejercicio usan `{e,o,s}`.
 - Cada serie contiene `v`, con seis o siete posiciones en las plantillas actuales.
-- La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se muestra tanto al jugador como en el panel de seguimiento del preparador.
+- La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se conserva en los datos y se muestra en el panel del preparador; la vista actual del jugador todavía no lo representa.
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 - **Limitación de presentación detectada al contrastar con `index.html` de `main`:** el adaptador conserva `tempo` en el JSONB de la tarea y el panel del preparador lo representa, pero la vista actual del jugador no lo incluye en su función `previsto()`. Por tanto, no afirmar que el tempo se muestra al jugador hasta que se implemente y valide ese cambio en una versión separada del portal.
 
 La verificación del contrato de datos se complementa ahora con la prueba funcional manual del HTML original: se asignó una tarea a una ficha ficticia, se comprobó la prescripción en el portal de jugador y se verificó el retorno de la ejecución al panel del preparador.
 
+
+## Cierre de sesión y destrucción del estado del ordenador central
+
+El HTML original mantiene los mapas de datos en bindings léxicos globales y crea seis suscripciones Realtime sin conservar sus canceladores. Para no depender de modificar el Artifact ni de enumerar todos sus estados internos, el cargador incorpora `central-session-guard.js`.
+
+Cuando `central-auth.js` emite `alega:central-logout` tras un cierre de sesión confirmado o un evento `SIGNED_OUT`, el guard reconstruye el `iframe srcdoc`. Esto destruye el documento anterior completo: DOM, bindings léxicos, formularios, callbacks pendientes y canales Realtime del cliente anterior. El nuevo documento vuelve a mostrar el inicio de sesión; el código original solo vuelve a conectar sus colecciones después de una nueva autenticación. Si Supabase rechaza `signOut`, no se emite el evento y el documento no se reinicia.
+
+La prueba Playwright `integracion/browser/central-session-guard.browser.test.cjs` verifica que la reconstrucción elimina estado de memoria y DOM. `central-auth.browser.test.cjs` cubre cierre de sesión correcto, revocación `SIGNED_OUT`, respuesta tardía de perfil y rechazo de `signOut`. Esto resuelve la retención de datos en el documento anterior sin cambiar el HTML original ni las tablas de Supabase.
 
 ## Seguimiento de Alega Player desde el Ordenador Central
 
