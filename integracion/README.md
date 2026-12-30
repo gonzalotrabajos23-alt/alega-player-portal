@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit actual `3002a85e5adb54f5699998e8e013eca493f8f7e8` (run #311): **CI completada correctamente**, con 54 pruebas Node y 6 pruebas de navegador Playwright con Chromium. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+Última ejecución verificada en GitHub Actions para el commit actual `3002a85e5adb54f5699998e8e013eca493f8f7e8` (run #315): **CI completada correctamente**, con 54 pruebas Node y 6 pruebas de navegador Playwright con Chromium. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
