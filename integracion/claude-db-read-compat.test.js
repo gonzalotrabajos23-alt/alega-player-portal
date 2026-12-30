@@ -154,7 +154,29 @@ function fakeWriteSupabase(profile = {
 }) {
   const writes = [];
   const docs = new Map();
+  const rpc = async (name, args) => {
+    const key = args.p_coleccion + "/" + args.p_id;
+    const existing = docs.get(key);
+    if (name === "alega_docs_set_merge") {
+      const merge = (oldValue, patch) => {
+        const out = { ...(oldValue && typeof oldValue === "object" && !Array.isArray(oldValue) ? oldValue : {}) };
+        for (const [k,v] of Object.entries(patch)) {
+          out[k] = v && typeof v === "object" && !Array.isArray(v) && out[k] && typeof out[k] === "object" && !Array.isArray(out[k]) ? merge(out[k],v) : JSON.parse(JSON.stringify(v));
+        }
+        return out;
+      };
+      const row = { coleccion:args.p_coleccion,id:args.p_id,data:merge(existing?.data||{},args.p_patch),updated_at:new Date().toISOString() };
+      docs.set(key,row); return {data:row,error:null};
+    }
+    if (name === "alega_docs_update") {
+      if (!existing) return {data:null,error:{message:"not found"}};
+      const row = {...existing,data:{...existing.data,...args.p_patch},updated_at:new Date().toISOString()};
+      docs.set(key,row); return {data:row,error:null};
+    }
+    return {data:null,error:{message:"RPC inesperada: "+name}};
+  };
   return {
+    rpc,
     auth: {
       async getUser() {
         return { data: { user: { id: "staff-1" } }, error: null };
@@ -341,6 +363,30 @@ test("get() recupera colecciones completas aunque superen el límite REST de 1.0
   assert.deepEqual(sb._calls.map(call => call.range), [[0, 999], [1000, 1999]]);
 });
 
+
+test("doc(id).set con merge usa RPC atómica y conserva cambios concurrentes", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("jugadores").doc("j-atomic-merge");
+  await ref.set({ seguimiento: { fuerza: { sentadilla: 100, banca: 70 }, salto: 45 }, etiquetas: ["A"] });
+  await Promise.all([
+    ref.set({ seguimiento: { fuerza: { sentadilla: 105 } } }, { merge: true }),
+    ref.set({ seguimiento: { fuerza: { banca: 75 } } }, { merge: true })
+  ]);
+  const data = (await ref.get()).data();
+  assert.deepEqual(data.seguimiento, { fuerza: { sentadilla: 105, banca: 75 }, salto: 45 });
+  assert.equal(sb.writes.length, 1);
+});
+
+test("doc(id).update usa RPC atómica y no hace lectura previa", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("jugadores").doc("j-atomic-update");
+  await ref.set({ nom: "Jugador", dorsal: 4 });
+  await ref.update({ dorsal: 9 });
+  assert.deepEqual((await ref.get()).data(), { nom: "Jugador", dorsal: 9 });
+  assert.equal(sb.writes.length, 1);
+});
 
 test("doc(id).set con merge conserva campos anidados y sustituye arrays", async () => {
   const sb = fakeWriteSupabase();
