@@ -53,6 +53,12 @@
     }
 
     async function autorizar() {
+      // No declarar la sesión válida si faltan los adaptadores que conectan
+      // el Artifact con las tablas de Alega Player.
+      if (typeof window.AlegaSync?.crear !== "function" ||
+          typeof window.AlegaCentralBridge?.crear !== "function") {
+        throw new Error("No se han cargado los adaptadores del Ordenador Central. Recarga la página.");
+      }
       const { data: { user } = {}, error: authError } = await sb.auth.getUser();
       if (authError || !user) throw new Error("Inicia sesión para continuar.");
       const { data: perfil, error: perfilError } = await sb
@@ -69,13 +75,9 @@
       // se expone como RPC pública. La comprobación de perfil coincide con el
       // bootstrap existente; RLS vuelve a validar el rol en cada operación.
       autenticado = true;
-      if (window.AlegaSync) {
-        sync = window.AlegaSync.crear(sb);
-        window.alegaSync = sync;
-        if (window.AlegaCentralBridge) {
-          window.alegaCentralBridge = window.AlegaCentralBridge.crear(sync);
-        }
-      }
+      sync = window.AlegaSync.crear(sb);
+      window.alegaSync = sync;
+      window.alegaCentralBridge = window.AlegaCentralBridge.crear(sync);
       window.alegaSupabase = sb;
       overlay.hidden = true;
       resolver(sb);
