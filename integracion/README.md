@@ -197,6 +197,7 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Cada serie contiene `v`, con seis o siete posiciones en las plantillas actuales.
 - La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se muestra tanto al jugador como en el panel de seguimiento del preparador.
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
+- **Limitación de presentación detectada al contrastar con `index.html` de `main`:** el adaptador conserva `tempo` en el JSONB de la tarea y el panel del preparador lo representa, pero la vista actual del jugador no lo incluye en su función `previsto()`. Por tanto, no afirmar que el tempo se muestra al jugador hasta que se implemente y valide ese cambio en una versión separada del portal.
 
 La verificación del contrato de datos se complementa ahora con la prueba funcional manual del HTML original: se asignó una tarea a una ficha ficticia, se comprobó la prescripción en el portal de jugador y se verificó el retorno de la ejecución al panel del preparador.
 
