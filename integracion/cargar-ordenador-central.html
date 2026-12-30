@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alega Cantabria · Cargar ordenador central</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#0f1626;color:#e8edf7}
+*{box-sizing:border-box}body{margin:0;padding:24px;max-width:980px;margin-inline:auto}
+h1{font-size:1.45rem;margin:0 0 8px}p{color:#bdc9df;line-height:1.5}
+.panel{background:#18243a;border:1px solid #33415f;border-radius:12px;padding:20px;margin:16px 0}
+input,button{font:inherit;border-radius:7px;padding:11px;border:1px solid #52617b}
+button{background:#8fb0ff;color:#0f1626;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+#status{min-height:1.5em;color:#c5d5f4}
+iframe{width:100%;height:calc(100vh - 230px);min-height:600px;border:1px solid #33415f;border-radius:10px;background:#fff}
+small{color:#9eacc5}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Ordenador central · Alega Cantabria</h1>
+<p>Este cargador debe alojarse en un dominio independiente de Alega Player. Abre únicamente una copia HTML propia del ordenador central.</p>
+<section class="panel">
+  <label for="htmlFile">Archivo HTML del ordenador central</label><br><br>
+  <input id="htmlFile" type="file" accept=".html,.htm,text/html">
+  <button id="load" type="button" disabled>Cargar ordenador central</button>
+  <p id="status" role="status" aria-live="polite">Selecciona el HTML original.</p>
+  <small>No cargues HTML de terceros ni archivos cuyo contenido no controles.</small>
+</section>
+<iframe id="app" title="Ordenador central Alega Cantabria" hidden></iframe>
+<script>
+(() => {
+  "use strict";
+  // Origen oficial del portal de jugadores. El ordenador central nunca debe
+  // ejecutar HTML cargado por el usuario dentro de ese mismo origen.
+  const PLAYER_PORTAL_URLS = [
+    "https://alega-player-portal.onrender.com/",
+    "https://alega-player-preview.onrender.com/"
+  ];
+  const comparteOrigenConPortal = () => PLAYER_PORTAL_URLS.some(url => location.origin === new URL(url).origin);
+  const input = document.getElementById("htmlFile");
+  const button = document.getElementById("load");
+  const status = document.getElementById("status");
+  const frame = document.getElementById("app");
+  let selected = null;
+
+  if (comparteOrigenConPortal()) {
+    input.disabled = true;
+    button.disabled = true;
+    status.textContent = "Bloqueado por seguridad: el ordenador central debe alojarse en un dominio distinto al portal de jugadores.";
+    return;
+  }
+
+  frame.addEventListener("load", () => {
+    if (!frame.hidden && frame.srcdoc) {
+      status.textContent = "Documento abierto. Inicia sesión con tu cuenta de preparador.";
+    }
+  });
+
+  input.addEventListener("change", () => {
+    selected = input.files?.[0] || null;
+    button.disabled = !selected;
+    status.textContent = selected ? "Archivo seleccionado: " + selected.name : "Selecciona el HTML original.";
+    frame.hidden = true;
+    frame.srcdoc = "";
+  });
+
+  function insertarAntesDelCodigoOriginal(html, bootstrap) {
+    const head = /<head\b[^>]*>/i;
+    if (head.test(html)) return html.replace(head, match => match + bootstrap);
+    const htmlTag = /<html\b[^>]*>/i;
+    if (htmlTag.test(html)) return html.replace(htmlTag, match => match + "<head>" + bootstrap + "</head>");
+    return "<!doctype html><html><head>" + bootstrap + "</head><body>" + html + "</body></html>";
+  }
+
+  button.addEventListener("click", async () => {
+    if (!selected) return;
+    button.disabled = true;
+    status.textContent = "Preparando el portal…";
+    try {
+      if (comparteOrigenConPortal()) {
+        throw new Error("Bloqueado por seguridad: el cargador y Alega Player no pueden compartir origen.");
+      }
+      if (selected.size > 5 * 1024 * 1024) throw new Error("El HTML supera el límite de 5 MB.");
+      const original = await selected.text();
+      if (!/<html\b/i.test(original) || !/<body\b/i.test(original)) {
+        throw new Error("El archivo no parece ser el HTML completo del ordenador central.");
+      }
+
+      // Configuración publicable de Supabase. Esta clave anon ya forma
+      // parte del frontend y está protegida por RLS; nunca usar service_role.
+      // Mantener sincronizada con CFG de index.html.
+      const config = {"url":"https://utiyjwesoirwxubhqdnn.supabase.co","key":"sb_publishable_5m8pXXMZhjMImbQCR1R4kw_0zFv6Od5","dominio":"pruebas.alega.invalid"};
+      const base = new URL("./", location.href).href;
+      const closeScript = "</scr" + "ipt>";
+      const bootstrap = [
+        '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js">' + closeScript,
+        '<script src="' + base + 'claude-db-read-compat.js">' + closeScript,
+        '<script src="' + base + 'alega-sync.js">' + closeScript,
+        '<script src="' + base + 'central-player-bridge.js">' + closeScript,
+        '<script src="' + base + 'central-auth.js">' + closeScript,
+        '<script src="' + base + 'central-session-guard.js">' + closeScript,
+        '<script src="' + base + 'central-assignment-hook.js">' + closeScript,
+        '<script src="' + base + 'central-player-panel.js">' + closeScript,
+        '<script>window.ALEGA_CENTRAL_CONFIG=' + JSON.stringify(config) + ';window.AlegaCentralAuthInstance=window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);' + closeScript
+      ].join("");
+      frame.srcdoc = insertarAntesDelCodigoOriginal(original, bootstrap);
+      frame.hidden = false;
+      status.textContent = "Abriendo el ordenador central…";
+    } catch (error) {
+      status.textContent = error.message || "No se pudo cargar el ordenador central.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
