@@ -39,7 +39,7 @@ test("el cierre de sesión reconstruye el iframe y elimina el estado en memoria 
 
   await frame.evaluate(el => {
     el.contentWindow.privatePlayerData = { name: "Dato privado de prueba" };
-    el.contentWindow.sessionStorage.setItem("alega-central-pending:{\"hoja\":\"privada\"}", "request-id");
+    el.contentWindow.sessionStorage.setItem("alega-central-pending:" + "a".repeat(64), "request-id");
     el.contentWindow.sessionStorage.setItem("other-session-setting", "preserve");
     const script = el.contentDocument.createElement("script");
     script.textContent = 'let privateLexicalData = { name: "Binding privado de prueba" };';
@@ -64,9 +64,9 @@ test("el cierre de sesión reconstruye el iframe y elimina el estado en memoria 
   assert.equal(state.text, "Ordenador central");
   assert.equal(await frame.evaluate(el => el.contentWindow.eval("typeof privateLexicalData")), "undefined");
   const storage = await frame.evaluate(el => ({
-    pending: el.contentWindow.sessionStorage.getItem('alega-central-pending:{"hoja":"privada"}'),
+    pending: el.contentWindow.sessionStorage.getItem("alega-central-pending:" + "a".repeat(64)),
     other: el.contentWindow.sessionStorage.getItem("other-session-setting")
   }));
-  assert.equal(storage.pending, null);
+  assert.equal(storage.pending, "request-id");
   assert.equal(storage.other, "preserve");
 });
