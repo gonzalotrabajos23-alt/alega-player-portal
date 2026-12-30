@@ -40,7 +40,7 @@ window.supabase={createClient:function(){
     order(){return q;},
     upsert(value){row=value;mode="write";if(table==="docs")window.__writes.push(value);if(table==="tareas")window.__taskRows.push(...(Array.isArray(value)?value:[value]));return q;},
     async maybeSingle(){
-     if(table==="perfiles")return {data:profile,error:null};
+     if(table==="perfiles"){if(window.__deferProfile)return new Promise(resolve=>{window.__resolveProfile=()=>resolve({data:profile,error:null});});return {data:profile,error:null};}
      if(table==="docs"&&mode==="write")return {data:{coleccion:row.coleccion,id:row.id,updated_at:row.updated_at},error:null};
      return {data:null,error:null};
     },
@@ -251,6 +251,32 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(externalLogout.bridge,null);
  assert.equal(externalLogout.supabase,null);
  assert.equal(externalLogout.authVisible,true);
+
+ // Si SIGNED_OUT llega mientras la consulta de perfil sigue pendiente,
+ // la respuesta tardía no puede volver a publicar los puentes autenticados.
+ await page.locator("#app").evaluate(frame=>{
+  frame.contentWindow.__deferProfile=true;
+  const form=frame.contentDocument.querySelector("#alega-central-auth form");
+  form.querySelector('input[name="usuario"]').value="preparador";
+  form.querySelector('input[name="password"]').value="password-de-prueba";
+  form.requestSubmit();
+ });
+ await page.waitForFunction(()=>typeof document.querySelector("#app")?.contentWindow?.__resolveProfile==="function");
+ await page.locator("#app").evaluate(frame=>{
+  frame.contentWindow.__authStateCallback("SIGNED_OUT",null);
+  frame.contentWindow.__resolveProfile();
+ });
+ await page.waitForFunction(()=>document.querySelector("#app")?.contentDocument?.querySelector("#alega-central-auth")?.hidden===false);
+ const staleAuth=await page.locator("#app").evaluate(frame=>({
+  authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
+  sync:frame.contentWindow.alegaSync,
+  bridge:frame.contentWindow.alegaCentralBridge,
+  supabase:frame.contentWindow.alegaSupabase
+ }));
+ assert.equal(staleAuth.authenticated,false);
+ assert.equal(staleAuth.sync,null);
+ assert.equal(staleAuth.bridge,null);
+ assert.equal(staleAuth.supabase,null);
 
  assert.deepEqual(errors,[]);
 
