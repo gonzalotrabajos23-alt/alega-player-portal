@@ -115,3 +115,9 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - La prueba `central-auth.browser.test.cjs` confirma el rechazo de `signOut` sin reinicio, la reconstrucción tras cierre correcto, el retorno a login tras `SIGNED_OUT` y que una respuesta tardía de perfil no puede restaurar una sesión anterior.
 
 - CI push `52784586972`, commit `55cf07b24c2d8c02eb39cda2b54cb0bb5a46f9b6`: **64 pruebas Node y 13 pruebas Playwright Chromium**, todas superadas; incluye la prueba del guard de sesión y los escenarios de logout/revocación.
+
+## Campos de prescripción no reflejados completamente en Alega Player
+
+- El encabezado original de la hoja de fuerza define `v[4]` como `% RM`. La conversión de `alega-sync.js` no lo incorpora al JSONB de `tareas`; por tanto, se pierde en la asignación.
+- `v[6]` (tempo) sí se conserva como `tempo` en la tarea y aparece en el panel del preparador, pero `previsto()` de `index.html` no lo muestra al jugador.
+- Son dos comportamientos distintos: `% RM` no se transfiere; tempo se transfiere pero no se presenta al jugador. Debe decidirse el contrato funcional antes de implementar el soporte, y validarse junto con la vista del jugador. No se ha modificado el HTML ni el esquema de producción.
