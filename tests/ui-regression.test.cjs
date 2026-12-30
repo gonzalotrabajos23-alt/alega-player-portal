@@ -68,7 +68,7 @@ test("el conversor conserva el tempo de las prescripciones actuales", () => {
 
 test("los filtros móviles clasifican todos los estados del registro", () => {
   const normalizerStart = html.indexOf("function estadoFiltro(");
-  const normalizerEnd = html.indexOf("\\n", normalizerStart);
+  const normalizerEnd = html.indexOf("\n", normalizerStart);
   const start = html.indexOf("const grupoEstadoMovil=");
   const end = html.indexOf("function pintar", start);
   assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart && start >= 0 && end > start, "no se encontraron los clasificadores de estado");
