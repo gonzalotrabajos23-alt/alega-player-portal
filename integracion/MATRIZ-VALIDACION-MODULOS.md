@@ -136,3 +136,9 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 | PDF y copia de seguridad | Descarga local; lectura de las seis colecciones | PDF de sesión y JSON de backup | No escriben en Supabase; backup aborta si una colección llega a 1.000 filas para evitar exportación truncada |
 
 **Límite de validación:** salvo el flujo principal de hojas, esta tabla acredita el contrato de datos y la ruta de escritura observados, no un recorrido funcional completo de cada botón ni de todos los casos de error.
+
+## Particularidad de la importación de bienestar
+
+- El HTML original evita repetir un registro comparando `fecha + hora`, pero solo activa esa deduplicación cuando el campo hora (`h`) no está vacío.
+- Si la hoja TSV entrega únicamente fecha y no hora, volver a importar las mismas filas puede añadirlas de nuevo. No se ha cambiado esta lógica: sin una clave de origen no es posible distinguir de forma segura una repetición de dos registros legítimos del mismo jugador y día.
+- Antes de declarar idempotente toda la importación de bienestar, comprobar si la columna A de la hoja real siempre incluye hora y decidir la clave estable para las filas sin hora.
