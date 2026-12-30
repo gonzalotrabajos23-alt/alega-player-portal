@@ -170,6 +170,12 @@
     window.addEventListener("alega:central-authenticated", () => {
       if (panel.classList.contains("open")) cargarJugadores().then(cargar);
     });
+    window.addEventListener("alega:central-logout", () => {
+      cerrar();
+      select.innerHTML = '<option value="">Inicia sesión como preparador…</option>';
+      content.innerHTML = '<div class="empty">Inicia sesión como preparador para consultar los registros.</div>';
+      hint.textContent = "Sesión cerrada · solo lectura";
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
