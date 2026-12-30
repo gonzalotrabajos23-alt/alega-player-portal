@@ -31,7 +31,8 @@ test("el bootstrap carga los adaptadores antes del código original", () => {
     "claude-db-read-compat.js",
     "alega-sync.js",
     "central-player-bridge.js",
-    "central-auth.js"
+    "central-auth.js",
+    "central-session-guard.js"
   ];
   let previous = -1;
   for (const file of expected) {
@@ -58,6 +59,6 @@ test("el cargador no anuncia que está listo antes del evento load del iframe", 
 
 test("el bootstrap del iframe genera cierres script HTML reales", () => {
   assert.match(loader, /const closeScript = "<\/scr" \+ "ipt>"/);
-  assert.equal((loader.match(/\+ closeScript/g) || []).length, 8);
+  assert.equal((loader.match(/\+ closeScript/g) || []).length, 9);
   assert.doesNotMatch(loader, /<\\\/script>/);
 });
