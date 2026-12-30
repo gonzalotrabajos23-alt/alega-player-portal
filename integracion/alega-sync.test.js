@@ -467,6 +467,6 @@ test("cancelarTarea no permite cancelar de nuevo una tarea ya cancelada", async 
 test("cancelarTarea rechaza cuentas que no son preparador antes de escribir", async () => {
   const sb = fakeCancelStaff({ autorizado: false });
   const api = window.AlegaSync.crear(sb);
-  await assert.rejects(api.cancelarTarea("tarea-1"), /no tienen permisos de preparador/);
+  await assert.rejects(api.cancelarTarea("tarea-1"), /no tiene permisos de preparador/);
   assert.deepEqual(sb.writes, []);
 });
