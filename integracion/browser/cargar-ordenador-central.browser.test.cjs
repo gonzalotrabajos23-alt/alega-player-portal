@@ -66,3 +66,27 @@ test("el cargador abre el HTML seleccionado y ejecuta el bootstrap en el iframe"
   assert.match(result.configUrl, /^https:\/\//);
   assert.deepEqual(errors, []);
 });
+
+
+test("el cargador bloquea los orígenes de producción y preview de Alega Player", async t => {
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  for (const origin of [
+    "https://alega-player-portal.onrender.com",
+    "https://alega-player-preview.onrender.com"
+  ]) {
+    await context.route(origin + "/**", route => route.fulfill({
+      status: 200,
+      contentType: "text/html; charset=utf-8",
+      body: loader
+    }));
+    const page = await context.newPage();
+    await page.goto(origin + "/integracion/cargar-ordenador-central.html");
+    assert.equal(await page.locator("#htmlFile").isDisabled(), true, origin + " debe bloquear el selector");
+    assert.equal(await page.getByRole("button", { name: "Cargar ordenador central" }).isDisabled(), true, origin + " debe bloquear la ejecución");
+    assert.match(await page.locator("#status").textContent(), /Bloqueado por seguridad/);
+    await page.close();
+  }
+  await context.close();
+});
