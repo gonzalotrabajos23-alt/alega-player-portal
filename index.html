@@ -134,7 +134,7 @@ const plano=rows=>{
 const previsto=x=>{const tiene=v=>v!==null&&v!==undefined&&String(v).trim()!=="";return [tiene(x.reps)?x.reps+" reps":null,tiene(x.kg)?x.kg+" kg":null,tiene(x.rir)?"RIR "+x.rir:null,tiene(x.segs)?x.segs+" s":null,tiene(x.percent_rm)?x.percent_rm+" % RM":null,tiene(x.rest)?"descanso "+x.rest:null,tiene(x.tempo)?"tempo "+x.tempo:null].filter(Boolean).join(" · ")||"–"};
 const leer=(v,max,entero)=>{v=v.trim().replace(",",".");if(!v)return "";const n=Number(v);return /^\d{1,3}(\.\d{1,2})?$/.test(v)&&n<=max&&(!entero||Number.isInteger(n))?v:null};
 const estados={completada:"completado",en_curso:"en curso",no_realizada:"no realizado"};
-function estadoFiltro(estado){return ({completado:"completada",completada:"completada","no realizado":"no_realizada",no_realizada:"no_realizada","en curso":"en_curso",en_curso:"en_curso",cancelado:"cancelada",cancelada:"cancelada"})[estado]||estado||"pendiente"}
+function estadoFiltro(estado){const valor=typeof estado==="string"?estado.trim().toLowerCase():"";const mapa=new Map([["completado","completada"],["completada","completada"],["no realizado","no_realizada"],["no_realizada","no_realizada"],["en curso","en_curso"],["en_curso","en_curso"],["cancelado","cancelada"],["cancelada","cancelada"]]);return mapa.get(valor)||valor||"pendiente"}
 
 function vistaJugador(v){const ent=v!=="carga";$("jview-ent").hidden=!ent;$("jview-carga").hidden=ent;$("jtab-ent").setAttribute("aria-pressed",String(ent));$("jtab-carga").setAttribute("aria-pressed",String(!ent))}
 let cargaRows=[];
