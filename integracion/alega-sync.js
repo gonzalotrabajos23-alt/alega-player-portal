@@ -65,12 +65,12 @@
           ejercicio: nombre,
           obs: r.o ?? r.c?.[7] ?? "",
           series: series.map(x => ({
-            reps: x?.v?.[0] || "",
-            rir: x?.v?.[1] || "",
-            kg: x?.v?.[2] || "",
-            segs: x?.v?.[3] || "",
-            rest: x?.v?.[5] || "",
-            tempo: x?.v?.[6] || ""
+            reps: x?.v?.[0] ?? "",
+            rir: x?.v?.[1] ?? "",
+            kg: x?.v?.[2] ?? "",
+            segs: x?.v?.[3] ?? "",
+            rest: x?.v?.[5] ?? "",
+            tempo: x?.v?.[6] ?? ""
           }))
         });
       });
