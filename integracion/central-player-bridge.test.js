@@ -138,6 +138,9 @@ test("reutiliza automáticamente el mismo solicitud_id tras un error y reintento
       fecha: "2026-12-30"
     };
     await assert.rejects(bridge.enviarHoja(input), /Respuesta de red incierta/);
+    const [storedKey] = [...values.keys()];
+    assert.match(storedKey, /^alega-central-pending:[a-f0-9]{64}$/);
+    assert.doesNotMatch(storedKey, /Sentadilla|j1|j2|Fuerza/);
     // El Artifact crea un ID nuevo en hojas al repetir el clic; el modelo y
     // el contenido de la prescripción siguen identificando el mismo intento.
     const reintento = {
