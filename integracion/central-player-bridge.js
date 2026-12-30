@@ -15,13 +15,26 @@
       throw new Error("Este navegador no permite generar identificadores seguros.");
     }
 
-    function claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones }) {
-      return "alega-central-pending:" + JSON.stringify({
+    async function claveSolicitud({ hoja, jugadores, fecha, tipo, observaciones }) {
+      const identidad = JSON.stringify({
         hoja: hoja.model || hoja.data?.model || hoja.id || hoja.name || hoja.f || "",
         rows: hoja.rows,
         jugadores: [...jugadores].sort(),
         fecha, tipo, observaciones
       });
+      // La clave se guarda en sessionStorage para reintentar un envío incierto.
+      // No almacenar la prescripción ni los IDs en claro dentro del nombre de clave.
+      if (!globalThis.crypto?.subtle?.digest || typeof TextEncoder !== "function") {
+        throw new Error("Este navegador no permite proteger la clave de reintento.");
+      }
+      const digest = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(identidad)
+      );
+      const huella = [...new Uint8Array(digest)]
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+      return "alega-central-pending:" + huella;
     }
 
     function leerPendiente(clave) {
@@ -55,7 +68,7 @@
         throw new Error("La selección contiene jugadores duplicados.");
       }
       const nombre = datosHoja.name || datosHoja.f || hoja.name || hoja.f || "Sesión de fuerza";
-      const clave = claveSolicitud({
+      const clave = await claveSolicitud({
         hoja: { ...hoja, rows: filas, name: nombre },
         jugadores, fecha, tipo, observaciones
       });
