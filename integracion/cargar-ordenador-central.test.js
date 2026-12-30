@@ -14,11 +14,15 @@ test("el JavaScript del cargador tiene sintaxis válida", () => {
   assert.doesNotThrow(() => new vm.Script(scripts[0][1]));
 });
 
-test("el cargador reconoce la configuración pública del portal actual", () => {
-  const configPattern = /const CFG=\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\}/;
+test("el cargador usa la configuración pública actual y no necesita CORS al portal", () => {
+  const configPattern = /const CFG=\\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\\}/;
   const config = portal.match(configPattern);
-  assert.ok(config, "index.html debe conservar el formato CFG esperado por el cargador");
-  assert.match(loader, /portalHtml\.match\(\/const CFG=/);
+  assert.ok(config, "index.html debe conservar el formato CFG esperado");
+  assert.ok(loader.includes(JSON.stringify({ url: config[1], key: config[2], dominio: config[3] })),
+    "la configuración pública embebida debe coincidir con la del portal");
+  assert.match(loader, /PLAYER_PORTAL_URL = "https:\\/\\/alega-player-portal\\.onrender\\.com\\/"/);
+  assert.match(loader, /location\\.origin === new URL\\(PLAYER_PORTAL_URL\\)\\.origin/);
+  assert.doesNotMatch(loader, /fetch\\(PLAYER_PORTAL_URL/);
 });
 
 test("el bootstrap carga los adaptadores antes del código original", () => {
