@@ -183,6 +183,25 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(tasks[0].ejercicios[0].ejercicio,"Sentadilla");
  assert.equal(tasks[0].ejercicios[0].series[0].kg,"80");
 
+ // Cerrar sesión debe retirar el cliente, el puente y el panel de seguimiento.
+ await page.locator("#app").evaluate(async frame=>{
+  await frame.contentWindow.AlegaCentralAuthInstance.salir();
+ });
+ const logout=await page.locator("#app").evaluate(frame=>({
+  sync:frame.contentWindow.alegaSync,
+  bridge:frame.contentWindow.alegaCentralBridge,
+  supabase:frame.contentWindow.alegaSupabase,
+  authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden,
+  panelOpen:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".panel").classList.contains("open"),
+  panelText:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".content").innerText
+ }));
+ assert.equal(logout.sync,null);
+ assert.equal(logout.bridge,null);
+ assert.equal(logout.supabase,null);
+ assert.equal(logout.authVisible,true);
+ assert.equal(logout.panelOpen,false);
+ assert.match(logout.panelText,/Inicia sesión como preparador/);
+
  assert.deepEqual(errors,[]);
 
  // Una cuenta autenticada que no sea preparador no debe acceder al ordenador central.
