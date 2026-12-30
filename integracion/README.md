@@ -196,6 +196,7 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Las filas de ejercicio usan `{e,o,s}`.
 - Cada serie contiene `v`, con seis o siete posiciones en las plantillas actuales.
 - La conversión conserva ejercicio, bloque y observaciones; mapea `v[0]` a repeticiones, `v[1]` a RIR, `v[2]` a kg, `v[3]` a segundos, `v[5]` a descanso y `v[6]` a tempo. El tempo se conserva en los datos y se muestra en el panel del preparador; la vista actual del jugador todavía no lo representa.
+- **Campo no transferido:** `v[4]` corresponde a `% RM` en la tabla del Ordenador Central, pero `alega-sync.js` no lo incorpora al JSONB de la tarea. Por tanto, ese porcentaje se pierde al asignar. Debe decidirse si se añade al contrato de tarea y a la vista del jugador; no se ha cambiado el esquema ni la interfaz para no alterar producción.
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 - **Limitación de presentación detectada al contrastar con `index.html` de `main`:** el adaptador conserva `tempo` en el JSONB de la tarea y el panel del preparador lo representa, pero la vista actual del jugador no lo incluye en su función `previsto()`. Por tanto, no afirmar que el tempo se muestra al jugador hasta que se implemente y valide ese cambio en una versión separada del portal.
 
