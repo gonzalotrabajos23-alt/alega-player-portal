@@ -186,7 +186,7 @@ Pruebas automatizadas del adaptador:
 node --test integracion/*.test.js
 ```
 
-Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, escritura, actualización, borrado, límites, validación de colecciones y suscripciones, así como dos patches concurrentes por RPC simulada; no escriben en la base de datos real.
+Las pruebas utilizan un cliente Supabase simulado: comprueban lectura, escritura, actualización, borrado, límites, validación de colecciones y suscripciones, así como dos patches concurrentes por RPC simulada; no escriben en la base de datos real. Un test estático adicional contrasta que la migración SQL y el allowlist del adaptador coincidan, que las funciones sean SECURITY INVOKER, que validen argumentos nulos y que no abran permisos a anon/public.
 
 ## Verificación del formato de prescripción
 
