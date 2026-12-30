@@ -9,6 +9,17 @@
   window.addEventListener("alega:central-logout", () => {
     if (reinicioSolicitado) return;
     reinicioSolicitado = true;
+    // El puente de asignación guarda claves pendientes que incluyen
+    // filas de entrenamiento e IDs de jugador. Limpiar solo ese namespace:
+    // no tocar otras preferencias ni el almacenamiento del SDK de Auth.
+    try {
+      const pendientes = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith("alega-central-pending:")) pendientes.push(key);
+      }
+      pendientes.forEach(key => sessionStorage.removeItem(key));
+    } catch {}
     const frame = window.frameElement;
     if (frame && "srcdoc" in frame) {
       // Reasignar el srcdoc al mismo iframe fuerza un documento nuevo sin
