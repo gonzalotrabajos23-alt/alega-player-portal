@@ -34,14 +34,14 @@ small{color:#9eacc5}
   "use strict";
   // Origen oficial del portal de jugadores. El ordenador central nunca debe
   // ejecutar HTML cargado por el usuario dentro de ese mismo origen.
-  const PLAYER_PORTAL_URL = "https://alega-player-portal.onrender.com/";
+  const PLAYER_PORTAL_URLS = [\n    "https://alega-player-portal.onrender.com/",\n    "https://alega-player-preview.onrender.com/"\n  ];\n  const comparteOrigenConPortal = () => PLAYER_PORTAL_URLS.some(url => location.origin === new URL(url).origin);
   const input = document.getElementById("htmlFile");
   const button = document.getElementById("load");
   const status = document.getElementById("status");
   const frame = document.getElementById("app");
   let selected = null;
 
-  if (location.origin === new URL(PLAYER_PORTAL_URL).origin) {
+  if (comparteOrigenConPortal()) {
     input.disabled = true;
     button.disabled = true;
     status.textContent = "Bloqueado por seguridad: el ordenador central debe alojarse en un dominio distinto al portal de jugadores.";
