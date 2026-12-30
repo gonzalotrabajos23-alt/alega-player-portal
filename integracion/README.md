@@ -80,7 +80,7 @@ Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifi
 
 Se ha añadido [`cargar-ordenador-central.html`](./cargar-ordenador-central.html). Cuando tengas una copia descargada del Artifact original, se selecciona desde esa página: el cargador incorpora los adaptadores y la autenticación antes de ejecutar el HTML original. No exige pegar el código en el chat ni reconstruir los módulos. El archivo original no se modifica.
 
-La página obtiene la URL y la clave publicable desde el `index.html` del portal Alega Player, evitando mantener una segunda copia de la configuración. El HTML se ejecuta en un iframe del mismo origen y con permisos de ejecución: puede acceder al contexto del portal y a la sesión del mismo origen. Por ello, trátalo como código ejecutable de confianza: carga únicamente el Artifact original propio, no HTML recibido de terceros ni archivos modificados. El iframe no constituye una frontera de aislamiento de seguridad.
+La página obtiene la URL y la clave publicable desde el portal de jugadores, evitando mantener una segunda copia de la configuración. **El cargador debe alojarse en un origen web independiente de `https://alega-player-portal.onrender.com`.** El código del ordenador central se ejecuta en el origen del cargador, por lo que su almacenamiento de sesión queda separado del portal de jugadores. El propio cargador bloquea la ejecución si detecta que se sirve desde el origen de producción de Alega Player. No publiques este archivo dentro del dominio del portal ni interpretes el iframe como una frontera de seguridad: el HTML seleccionado se ejecuta con los permisos del origen anfitrión. Carga únicamente el Artifact original propio.
 
 ## Arranque del Ordenador Central fuera de Claude
 
