@@ -66,6 +66,10 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 
 Las lecturas completas de colecciones y tablas están paginadas en bloques de 1.000 filas para evitar el límite por respuesta de PostgREST. Las consultas paginadas usan orden estable; se incluyen pruebas con más de 1.000 fichas, plantillas, tareas y registros.
 
+## Servidor de prueba local
+
+Los scripts `INICIAR-PRUEBA.bat` y `SERVIDOR-LOCAL.ps1` arrancan un servidor HTTP limitado a loopback. El servidor restringe las rutas al directorio del proyecto y no habilita CORS wildcard. Las comprobaciones estáticas de estas restricciones forman parte de CI.
+
 ## Pruebas locales
 
 Con Node.js instalado, desde la raíz del repositorio:
