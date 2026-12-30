@@ -332,7 +332,7 @@ entrar().catch(()=>say("Sin conexión. Recarga la página."));
 barra.id="filtros";vacio.id="vacio";vacio.textContent="No hay sesiones en este apartado.";
 [["pend","Pendientes"],["hecha","Completadas"],["no","Sin hacer"],["todas","Todas"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=t;b.onclick=()=>{vista=v;pintar()};barra.append(b)});
 mis.before(barra);mis.after(vacio);
-const grupoEstadoMovil=estado=>["completado","completada"].includes(estado)?"hecha":["cancelado","no realizado","no_realizada"].includes(estado)?"no":"pend";
+const grupoEstadoMovil=estado=>{const e=estadoFiltro(estado);return e==="completada"?"hecha":["cancelada","no_realizada"].includes(e)?"no":"pend"};
 function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
  L.forEach(d=>{const s=d.querySelector("summary"),e=d.dataset.estado||"pendiente",fin=d.dataset.fin||"";
   const g=fin==="caducado"?"no":grupoEstadoMovil(e);d.dataset.g=g;
