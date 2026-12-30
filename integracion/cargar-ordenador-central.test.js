@@ -20,8 +20,9 @@ test("el cargador usa la configuración pública actual y no necesita CORS al po
   assert.ok(config, "index.html debe conservar el formato CFG esperado");
   assert.ok(loader.includes(JSON.stringify({ url: config[1], key: config[2], dominio: config[3] })),
     "la configuración pública embebida debe coincidir con la del portal");
-  assert.ok(loader.includes('const PLAYER_PORTAL_URL = "https://alega-player-portal.onrender.com/"'));
-  assert.ok(loader.includes("location.origin === new URL(PLAYER_PORTAL_URL).origin"));
+  assert.ok(loader.includes("https://alega-player-portal.onrender.com/"));
+  assert.ok(loader.includes("https://alega-player-preview.onrender.com/"));
+  assert.ok(loader.includes("comparteOrigenConPortal()"));
   assert.doesNotMatch(loader, /fetch\(PLAYER_PORTAL_URL/);
 });
 
