@@ -2,7 +2,7 @@
 
 ## Alcance y criterio
 
-La prueba end-to-end ya realizada valida el recorrido principal de una sesión de fuerza: asignación individual, recepción en Alega Player, registro del jugador y retorno al panel del preparador. No demuestra que todos los módulos del Artifact estén validados.
+La prueba end-to-end con el HTML auténtico todavía está pendiente. Las pruebas automatizadas actuales utilizan fixtures y clientes Supabase simulados; no acreditan el recorrido real de asignación individual, recepción en Alega Player, registro del jugador y retorno al panel del preparador. No demuestra que todos los módulos del Artifact estén validados.
 
 La validación de módulos se hará en dos niveles:
 1. **Lectura:** comprobar que el módulo abre y presenta sus datos existentes sin guardar cambios.
