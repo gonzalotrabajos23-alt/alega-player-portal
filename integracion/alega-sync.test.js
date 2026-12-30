@@ -333,7 +333,75 @@ test("rechaza reutilizar un solicitud_id con una sesión diferente", async () =>
 });
 
 
-function fakePaginatedStaff() {
+
+function fakeMultiTaskWriteStaff(seed = []) {
+  const state = { writes: [], rows: new Map(seed.map(row => [row.solicitud_id + "|" + row.jugador_id, row])) };
+  return {
+    state,
+    auth: { async getUser() { return { data: { user: { id: "staff-1" } }, error: null }; } },
+    from(table) {
+      if (table === "perfiles") {
+        const q = { select() { return q; }, eq() { return q; }, async maybeSingle() {
+          return { data: { rol: "preparador", activo: true, debe_cambiar_password: false, recovery_required: false, op_id: null }, error: null };
+        }};
+        return q;
+      }
+      if (table !== "tareas") throw new Error("Tabla inesperada: " + table);
+      let mode = "write", requestId = null;
+      const q = {
+        upsert(rows, options) {
+          state.writes.push({ rows, options });
+          for (const row of rows) {
+            const key = row.solicitud_id + "|" + row.jugador_id;
+            if (!state.rows.has(key)) state.rows.set(key, row);
+          }
+          mode = "write";
+          return q;
+        },
+        select() { mode = "read"; return q; },
+        eq(key, value) { if (mode === "read" && key === "solicitud_id") requestId = value; return q; },
+        then(resolve, reject) {
+          const data = mode === "read"
+            ? [...state.rows.values()].filter(row => row.solicitud_id === requestId)
+            : null;
+          return Promise.resolve({ data, error: null }).then(resolve, reject);
+        }
+      };
+      return q;
+    }
+  };
+}
+
+test("enviarTarea admite asignación múltiple y completa un reintento parcial sin duplicar", async () => {
+  const requestId = "55555555-5555-4555-8555-555555555555";
+  const base = {
+    solicitud_id: requestId,
+    nombre: "Fuerza tren inferior",
+    fecha: "2026-12-30",
+    tipo: "Fuerza",
+    observaciones: "",
+    ejercicios: [{ bloque: "Principal", ejercicio: "Sentadilla", series: [{ reps: "5", kg: "80" }] }]
+  };
+  const existing = { ...base, jugador_id: "j1" };
+  const sb = fakeMultiTaskWriteStaff([existing]);
+  const api = window.AlegaSync.crear(sb);
+
+  const first = await api.enviarTarea({ ...base, jugadores: ["j2", "j1"] });
+  assert.equal(first.confirmada, true);
+  assert.deepEqual(first.jugadores, ["j1", "j2"]);
+  assert.equal(sb.state.rows.size, 2);
+  assert.deepEqual(sb.state.writes[0].rows.map(row => row.jugador_id), ["j1", "j2"]);
+  assert.ok(sb.state.writes[0].rows.every(row => row.solicitud_id === requestId));
+  assert.deepEqual(sb.state.writes[0].options, {
+    onConflict: "solicitud_id,jugador_id",
+    ignoreDuplicates: true
+  });
+
+  const retry = await api.enviarTarea({ ...base, jugadores: ["j1", "j2"] });
+  assert.equal(retry.confirmada, true);
+  assert.equal(sb.state.rows.size, 2);
+});
+\nfunction fakePaginatedStaff() {
   const datasets = {
     docs: [
       ...Array.from({ length: 1003 }, (_, i) => ({
