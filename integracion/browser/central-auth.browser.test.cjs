@@ -29,7 +29,7 @@ window.supabase={createClient:function(){
    async getSession(){return {data:{session:null},error:null};},
    async getUser(){return {data:{user},error:null};},
    async signInWithPassword(){return {data:{user,session:{access_token:"test-token"}},error:null};},
-   async signOut(){return {error:null};}
+   async signOut(){return window.__signOutError?{error:{message:"fallo simulado"}}:{error:null};}
   },
   from:function(table){
    let row=null,filters={},mode="read";
@@ -183,8 +183,31 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(tasks[0].ejercicios[0].ejercicio,"Sentadilla");
  assert.equal(tasks[0].ejercicios[0].series[0].kg,"80");
 
- // Cerrar sesión debe retirar el cliente, el puente y el panel de seguimiento.
+ // Si Supabase rechaza signOut, se conserva la sesión y no se limpia el estado.
  await page.locator("#app").evaluate(async frame=>{
+  frame.contentWindow.__signOutError=true;
+  frame.contentWindow.__logoutRejected=false;
+  try { await frame.contentWindow.AlegaCentralAuthInstance.salir(); }
+  catch(e) { frame.contentWindow.__logoutRejected=/fallo simulado/.test(e.message); }
+ });
+ const rejected=await page.locator("#app").evaluate(frame=>({
+  rejected:frame.contentWindow.__logoutRejected,
+  authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
+  sync:!!frame.contentWindow.alegaSync,
+  bridge:!!frame.contentWindow.alegaCentralBridge,
+  supabase:!!frame.contentWindow.alegaSupabase,
+  authHidden:frame.contentDocument.querySelector("#alega-central-auth").hidden
+ }));
+ assert.equal(rejected.rejected,true);
+ assert.equal(rejected.authenticated,true);
+ assert.equal(rejected.sync,true);
+ assert.equal(rejected.bridge,true);
+ assert.equal(rejected.supabase,true);
+ assert.equal(rejected.authHidden,true);
+
+ // Cerrar sesión correctamente retira el cliente, el puente y el panel de seguimiento.
+ await page.locator("#app").evaluate(async frame=>{
+  frame.contentWindow.__signOutError=false;
   await frame.contentWindow.AlegaCentralAuthInstance.salir();
  });
  const logout=await page.locator("#app").evaluate(frame=>({
