@@ -215,18 +215,22 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(rejected.supabase,true);
  assert.equal(rejected.authHidden,true);
 
- // Cerrar sesión correctamente retira el cliente, el puente y el panel de seguimiento.
+ // Cerrar sesión correctamente reconstruye el iframe y destruye el estado
+ // léxico, el DOM y los seis listeners Realtime del Artifact original.
+ const logoutReload=page.locator("#app").evaluate(frame=>new Promise(resolve=>frame.addEventListener("load",resolve,{once:true})));
  await page.locator("#app").evaluate(async frame=>{
   frame.contentWindow.__signOutError=false;
   await frame.contentWindow.AlegaCentralAuthInstance.salir();
  });
+ await logoutReload;
  const logout=await page.locator("#app").evaluate(frame=>({
   sync:frame.contentWindow.alegaSync,
   bridge:frame.contentWindow.alegaCentralBridge,
   supabase:frame.contentWindow.alegaSupabase,
   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden,
   panelOpen:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".panel").classList.contains("open"),
-  panelText:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".content").innerText
+  panelText:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".content").innerText,
+  fixtureWriteDone:frame.contentWindow.fixtureWriteDone
  }));
  assert.equal(logout.sync,null);
  assert.equal(logout.bridge,null);
@@ -234,27 +238,32 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(logout.authVisible,true);
  assert.equal(logout.panelOpen,false);
  assert.match(logout.panelText,/Inicia sesión como preparador/);
+ assert.equal(logout.fixtureWriteDone,undefined);
 
- // Una revocación/expiración comunicada por Supabase también debe retirar los puentes.
+ // Una revocación/expiración comunicada por Supabase también reconstruye
+ // el documento y deja una pantalla limpia de inicio de sesión.
  await frameAuthLoginAgain(page);
- const externalLogout=await page.locator("#app").evaluate(frame=>{
-  frame.contentWindow.__authStateCallback("SIGNED_OUT",null);
-  return {
-   authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
-   sync:frame.contentWindow.alegaSync,
-   bridge:frame.contentWindow.alegaCentralBridge,
-   supabase:frame.contentWindow.alegaSupabase,
-   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden
-  };
- });
+ const externalReload=page.locator("#app").evaluate(frame=>new Promise(resolve=>frame.addEventListener("load",resolve,{once:true})));
+ await page.locator("#app").evaluate(frame=>frame.contentWindow.__authStateCallback("SIGNED_OUT",null));
+ await externalReload;
+ const externalLogout=await page.locator("#app").evaluate(frame=>({
+  authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
+  sync:frame.contentWindow.alegaSync,
+  bridge:frame.contentWindow.alegaCentralBridge,
+  supabase:frame.contentWindow.alegaSupabase,
+  authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden,
+  fixtureWriteDone:frame.contentWindow.fixtureWriteDone
+ }));
  assert.equal(externalLogout.authenticated,false);
  assert.equal(externalLogout.sync,null);
  assert.equal(externalLogout.bridge,null);
  assert.equal(externalLogout.supabase,null);
  assert.equal(externalLogout.authVisible,true);
+ assert.equal(externalLogout.fixtureWriteDone,undefined);
 
- // Si SIGNED_OUT llega mientras la consulta de perfil sigue pendiente,
- // la respuesta tardía no puede volver a publicar los puentes autenticados.
+ // Si SIGNED_OUT llega mientras la consulta de perfil sigue pendiente, el
+ // documento antiguo se destruye; su respuesta tardía no puede restaurar datos.
+ await frameAuthLoginAgain(page);
  await page.locator("#app").evaluate(frame=>{
   frame.contentWindow.__deferProfile=true;
   const form=frame.contentDocument.querySelector("#alega-central-auth form");
@@ -263,21 +272,24 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
   form.requestSubmit();
  });
  await page.waitForFunction(()=>typeof document.querySelector("#app")?.contentWindow?.__resolveProfile==="function");
+ const staleReload=page.locator("#app").evaluate(frame=>new Promise(resolve=>frame.addEventListener("load",resolve,{once:true})));
  await page.locator("#app").evaluate(frame=>{
   frame.contentWindow.__authStateCallback("SIGNED_OUT",null);
   frame.contentWindow.__resolveProfile();
  });
- await page.waitForFunction(()=>document.querySelector("#app")?.contentDocument?.querySelector("#alega-central-auth")?.hidden===false);
+ await staleReload;
  const staleAuth=await page.locator("#app").evaluate(frame=>({
   authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
   sync:frame.contentWindow.alegaSync,
   bridge:frame.contentWindow.alegaCentralBridge,
-  supabase:frame.contentWindow.alegaSupabase
+  supabase:frame.contentWindow.alegaSupabase,
+  authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden
  }));
  assert.equal(staleAuth.authenticated,false);
  assert.equal(staleAuth.sync,null);
  assert.equal(staleAuth.bridge,null);
  assert.equal(staleAuth.supabase,null);
+ assert.equal(staleAuth.authVisible,true);
 
  assert.deepEqual(errors,[]);
 
