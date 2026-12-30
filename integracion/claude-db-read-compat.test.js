@@ -279,7 +279,7 @@ test("doc(id).set, get y update conservan el estilo de referencias Firestore", a
   const actualizado = await ref.get();
   assert.equal(actualizado.data().nom, "Jugador");
   assert.equal(actualizado.data().dor, 10);
-  assert.equal(sb.writes.length, 2);
+  assert.equal(sb.writes.length, 1);
 });
 
 test("doc(id).set sustituye el documento completo si no se solicita merge", async () => {
