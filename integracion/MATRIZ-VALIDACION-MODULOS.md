@@ -118,9 +118,9 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 
 ## Campos de prescripción no reflejados completamente en Alega Player
 
-- El encabezado original de la hoja de fuerza define `v[4]` como `% RM`. La conversión de `alega-sync.js` no lo incorpora al JSONB de `tareas`; por tanto, se pierde en la asignación.
-- `v[6]` (tempo) sí se conserva como `tempo` en la tarea y aparece en el panel del preparador, pero `previsto()` de `index.html` no lo muestra al jugador.
-- Son dos comportamientos distintos: `% RM` no se transfiere; tempo se transfiere pero no se presenta al jugador. Debe decidirse el contrato funcional antes de implementar el soporte, y validarse junto con la vista del jugador. No se ha modificado el HTML ni el esquema de producción.
+- El encabezado original define `v[4]` como `% RM`; ahora se conserva como `percent_rm` en el JSONB de `tareas` y se representa en el panel del preparador.
+- `v[6]` (tempo) también se conserva y se muestra en el panel del preparador.
+- La vista actual del jugador en `index.html` no representa ni `percent_rm` ni `tempo`. La presentación en el portal de jugador queda pendiente en una rama de interfaz separada; no se ha modificado el HTML de producción.
 
 ## Inventario de escrituras del HTML original por módulo
 
