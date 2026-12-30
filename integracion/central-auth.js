@@ -20,6 +20,8 @@
     const ready = new Promise((resolve, reject) => { resolver = resolve; rechazar = reject; });
     let autenticado = false;
     let sync = null;
+    // Invalida cualquier bootstrap de sesión que siga esperando una respuesta.
+    let authGeneration = 0;
 
     const overlay = document.createElement("section");
     overlay.id = "alega-central-auth";
@@ -53,6 +55,7 @@
     }
 
     function limpiarSesion() {
+      authGeneration++;
       const habiaSesion = autenticado || sync || window.alegaSync ||
         window.alegaCentralBridge || window.alegaSupabase;
       autenticado = false;
@@ -65,6 +68,10 @@
     }
 
     async function autorizar() {
+      const generation = authGeneration;
+      const comprobarGeneracion = () => {
+        if (generation !== authGeneration) throw new Error("La sesión ha cambiado durante la autenticación. Vuelve a iniciar sesión.");
+      };
       // No declarar la sesión válida si faltan los adaptadores que conectan
       // el Artifact con las tablas de Alega Player.
       if (typeof window.AlegaSync?.crear !== "function" ||
@@ -72,17 +79,21 @@
         throw new Error("No se han cargado los adaptadores del Ordenador Central. Recarga la página.");
       }
       const { data: { user } = {}, error: authError } = await sb.auth.getUser();
+      comprobarGeneracion();
       if (authError || !user) throw new Error("Inicia sesión para continuar.");
       const { data: perfil, error: perfilError } = await sb
         .from("perfiles")
         .select("rol,activo,debe_cambiar_password,recovery_required,op_id")
         .eq("id", user.id)
         .maybeSingle();
+      comprobarGeneracion();
       if (perfilError) throw new Error("No se pudo verificar tu perfil.");
       if (!perfil || perfil.rol !== "preparador" || !perfil.activo ||
           perfil.debe_cambiar_password || perfil.recovery_required || perfil.op_id) {
         throw new Error("La cuenta no tiene permisos de preparador o requiere completar una operación.");
       }
+      // Evitar publicar puentes si SIGNED_OUT llegó mientras se consultaba el perfil.
+      comprobarGeneracion();
       // El helper de autorización vive en el esquema privado de Postgres y no
       // se expone como RPC pública. La comprobación de perfil coincide con el
       // bootstrap existente; RLS vuelve a validar el rol en cada operación.
