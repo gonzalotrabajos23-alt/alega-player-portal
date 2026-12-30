@@ -174,11 +174,11 @@ await db.write("ID_JUGADOR", ficha, "Ficha guardada.");
 **Límites deliberados de esta fase:**
 - No implementa toda la API de Firestore; las operaciones confirmadas se limitan a las documentadas en este README.
 - La definición original recuperada confirma que `write(id,data,ok)` apunta a `jugadores/id`, que `put(path,data,ok)` usa una ruta `coleccion/id`, y que ambas eliminan el documento cuando `data` es falsy. El tercer argumento `ok` es un texto de éxito, no un callback; el adaptador lo envía a `onMessage` después de confirmar la operación.
-- El shim permite que `window.claude.use("db")` devuelva el adaptador y conserva las firmas recuperadas de `put()` y `write()`. El flujo principal de asignación y retorno ya se ha probado con el HTML completo y una ficha ficticia; quedan por validar las rutas menos frecuentes de escritura de los distintos módulos antes de habilitarlo en producción.
+- El shim permite que `window.claude.use("db")` devuelva el adaptador y conserva las firmas recuperadas de `put()` y `write()`. El flujo principal de asignación y retorno con el HTML completo y una ficha ficticia sigue pendiente de prueba manual; también quedan por validar las rutas menos frecuentes de escritura de los distintos módulos antes de habilitarlo en producción.
 - Lectura, escritura, borrado y suscripciones Realtime ya cuentan con permisos y configuración en Supabase; las operaciones de escritura y borrado quedan limitadas a preparadores mediante RLS.
 - El callback se ejecuta tras establecer la suscripción y vuelve a leer la colección; no se entrega el payload crudo de Postgres.
 
-Esta separación ha permitido validar primero lectura y sincronización y, posteriormente, una asignación controlada con una ficha ficticia. No se debe asumir que todos los módulos secundarios están validados.
+Esta separación permite validar primero lectura y sincronización. La asignación controlada con una ficha ficticia sigue pendiente de prueba manual. No se debe asumir que los módulos secundarios están validados.
 
 Pruebas automatizadas del adaptador:
 
