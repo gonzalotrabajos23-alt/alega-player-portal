@@ -331,9 +331,10 @@ entrar().catch(()=>say("Sin conexión. Recarga la página."));
 barra.id="filtros";vacio.id="vacio";vacio.textContent="No hay sesiones en este apartado.";
 [["pend","Pendientes"],["hecha","Completadas"],["no","Sin hacer"],["todas","Todas"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=t;b.onclick=()=>{vista=v;pintar()};barra.append(b)});
 mis.before(barra);mis.after(vacio);
+const grupoEstadoMovil=estado=>["completado","completada"].includes(estado)?"hecha":["cancelado","no realizado","no_realizada"].includes(estado)?"no":"pend";
 function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
  L.forEach(d=>{const s=d.querySelector("summary"),p=s.textContent.split(" · "),fin=["cerrado","caducado"].includes(p.at(-1))?p.pop():"",e=p.at(-1);
-  const g=e==="completado"?"hecha":e==="cancelado"||e==="no realizado"||fin==="caducado"?"no":"pend";d.dataset.g=g;
+  const g=fin==="caducado"?"no":grupoEstadoMovil(e);d.dataset.g=g;
   const chip=fin||e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
  barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===vista)));
  barra.hidden=!L.length;vacio.hidden=!L.length||L.some(d=>!d.hidden)}
