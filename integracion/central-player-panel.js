@@ -110,9 +110,14 @@
 
     async function cargarJugadores() {
       const sync = window.alegaSync;
-      if (!sync?.obtenerJugadores) return;
+      const bridge = window.alegaCentralBridge;
+      if (!sync?.obtenerJugadores || !bridge) return;
       const anterior = select.value;
       const jugadores = await sync.obtenerJugadores();
+      // La consulta de fichas también puede terminar tarde: no debe restaurar
+      // nombres en el selector después del logout, ni tras cerrar el panel.
+      if (window.alegaSync !== sync || window.alegaCentralBridge !== bridge ||
+          !panel.classList.contains("open")) return;
       select.innerHTML = '<option value="">Selecciona un jugador…</option>' +
         jugadores.map(p => '<option value="'+escape(p.id)+'">'+escape(p.nombre)+(p.dorsal != null ? " · #"+escape(p.dorsal) : "")+'</option>').join("");
       if (jugadores.some(p => p.id === anterior)) select.value = anterior;
