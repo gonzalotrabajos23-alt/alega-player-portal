@@ -96,3 +96,10 @@ test("el filtro del preparador normaliza los estados persistidos", () => {
   assert.equal(estadoFiltro("pendiente"), "pendiente");
   assert.equal(estadoFiltro(null), "pendiente");
 });
+
+test("los filtros móviles no dependen del texto visible del entrenamiento", () => {
+  assert.match(html, /d\\.dataset\\.estado=tarea\\.cancelada\\?"cancelado":reg\\?\\.estado\\|\\|"pendiente"/);
+  assert.match(html, /d\\.dataset\\.fin=!tarea\\.cancelada&&cerrado\\(\\)/);
+  assert.match(html, /e=d\\.dataset\\.estado\\|\\|"pendiente",fin=d\\.dataset\\.fin\\|\\|""/);
+  assert.doesNotMatch(html, /s\\.textContent\\.split\\(" · "\\)/);
+});
