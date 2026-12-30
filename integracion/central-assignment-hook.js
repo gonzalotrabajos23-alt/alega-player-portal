@@ -81,7 +81,7 @@
         let nuevas = [...hojasGuardadas.values()];
         // Respaldo paginado/reintentado: el Artifact puede terminar su handler
         // antes de que el snapshot REST refleje todas las hojas recién guardadas.
-        if (nuevas.length < idsEsperados.size) {
+        if (new Set(nuevas.map(x => String(x?.data?.pid || "")).filter(Boolean)).size < idsEsperados.size) {
           estado.textContent = "Guardado confirmado; esperando las hojas nuevas…";
           for (let intento = 0; intento < 40; intento++) {
             const despues = await sync.obtenerPlantillas({ coleccion: "hojas" });
