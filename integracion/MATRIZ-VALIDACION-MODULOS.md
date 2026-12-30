@@ -39,7 +39,7 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 ## Evidencia y estado
 
 - **Superado:** carga del HTML original, autenticación del preparador, lectura de datos, asignación a ficha ficticia, visualización de la prescripción en Alega Player, registro completo por el jugador y retorno de la ejecución al panel del Ordenador Central.
-- **Superado:** CI automatizada superada en el commit `368e8042ae8fb6c1b414cf8a77dbcc4fbd8ce28f` de la rama limpia `integration/central-clean` (run #348): 55 pruebas Node y 6 pruebas de navegador Playwright con Chromium; incluye bloqueo del cargador en los dominios del portal, merge recursivo Firestore, seguridad del servidor local y autorización/cancelación de tareas.
+- **Superado:** CI automatizada superada en el commit `a1ecc64e7ebb750a6e7e641b7450ba353509b196` de la rama limpia `integration/central-clean` (run PR #375): 57 pruebas Node y 7 pruebas de navegador Playwright con Chromium; incluye bloqueo del cargador en los dominios del portal, merge recursivo Firestore, simulación de patches concurrentes por RPC, seguridad del servidor local, autorización/cancelación y respuesta tardía tras logout.
 - **Superado (automatizado):** el panel descarta una respuesta de seguimiento que llega después del cierre de sesión; la prueba Playwright comprueba que no reaparecen datos del jugador.
 - **Pendiente:** validación manual de lectura y escritura de los módulos secundarios enumerados arriba.
 - **Superado (automatizado con RPC simulada):** dos escrituras concurrentes `set(...,{merge:true})` conservan ambos cambios; `update(patch)` no realiza lectura previa. La migración SQL que implementa estas RPC está preparada, pero todavía no está aplicada.
