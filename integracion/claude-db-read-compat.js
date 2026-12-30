@@ -7,6 +7,18 @@
   "use strict";
 
   const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
+  const esMapa = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  // Firestore set(data, {merge:true}) fusiona mapas anidados; arrays y
+  // valores escalares se sustituyen completos.
+  function fusionarMapas(actual, patch) {
+    const resultado = { ...(esMapa(actual) ? actual : {}) };
+    for (const [clave, valor] of Object.entries(patch)) {
+      resultado[clave] = esMapa(valor) && esMapa(resultado[clave])
+        ? fusionarMapas(resultado[clave], valor)
+        : clone(valor);
+    }
+    return resultado;
+  }
 
   function crear(sb, opciones = {}) {
     if (!sb?.from || !sb?.channel) throw new Error("AlegaDbCompat necesita un cliente Supabase v2.");
@@ -151,7 +163,7 @@
           }
           if (config?.merge) {
             const actual = await obtenerDocumento(nombre, id);
-            value = { ...(actual?.data || {}), ...value };
+            value = fusionarMapas(actual?.data || {}, value);
           }
           return put(nombre + "/" + id, value);
         },
