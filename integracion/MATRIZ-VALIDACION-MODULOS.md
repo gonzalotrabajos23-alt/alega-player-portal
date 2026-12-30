@@ -88,3 +88,15 @@ Snapshot del proyecto conectado el 30-12-2026, sin mostrar nombres, IDs ni conte
 - En esas plantillas se observaron 16 filas de ejercicio y 16 filas de bloque.
 - Se observaron 35 series: 4 con vector `v` de 6 posiciones y 31 con vector de 7 posiciones.
 - Las series están serializadas como objetos con la propiedad `v`; la conversión actual cubre ambos tamaños y conserva los valores cero. No se encontraron filas legacy `c` en estas plantillas actuales; ese formato se cubre mediante pruebas unitarias, no con los datos actuales.
+
+## Auditoría estática del HTML original del Ordenador Central
+
+Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.114 bytes; versión disponible en la biblioteca). El inventario de llamadas de datos confirma:
+
+- Colecciones utilizadas: `jugadores`, `ejercicios`, `hojas`, `modelos`, `cal` y `pista`. Coinciden con el allowlist de `AlegaDbCompat`.
+- Lecturas: `collection(nombre).onSnapshot(callback, error)` y `collection(nombre).limit(1000).get()`. El adaptador implementa ambas; el backup original aborta si recibe 1.000 filas o más, para no generar una copia truncada.
+- Escrituras: `db.doc(path).set(data)` y `db.doc(path).delete()`. No se han encontrado llamadas originales a `update`, `set(...,{merge:true})` ni `collection().doc()` en este HTML. El adaptador conserva `set` como sustitución completa y el borrado.
+- `write(id,data,ok)` escribe en `jugadores/id`; `put(path,data,ok)` utiliza rutas de las seis colecciones anteriores. La comprobación estática de las rutas observadas no encontró una colección fuera del allowlist.
+- Servicios auxiliares: `downloads.save({filename,data})` y `mcp.callTool("Google Sheets","get_values",{spreadsheetId,range})`. El shim implementa esas firmas. Google Sheets queda como importación manual mediante pegado TSV A:H, no como lectura API automática.
+
+**Alcance de esta conclusión:** la compatibilidad de las firmas de datos usadas por este HTML queda revisada estáticamente; esto no valida la ejecución manual de cada módulo ni cada una de sus operaciones con datos temporales. En particular, el uso de `set(...,{merge:true})` y `update()` solo aparece en la superficie de compatibilidad añadida, no en las llamadas observadas del HTML original.
