@@ -184,9 +184,9 @@ async function panel(){
  fj.value=prev.jugador;fd.value=prev.desde;fh.value=prev.hasta;fe.value=prev.estado;
  const aplicarFiltros=()=>{
   const jugador=fj.value,desde=fd.value,hasta=fh.value,estado=fe.value;
-  const items=[...R.querySelectorAll(":scope>details")];let visibles=0;
-  items.forEach(d=>{const ok=(!jugador||d.dataset.jugador===jugador)&&(!desde||d.dataset.fecha>=desde)&&(!hasta||d.dataset.fecha<=hasta)&&(!estado||d.dataset.estado===estado);d.hidden=!ok;if(ok)visibles++});
-  fr.textContent="Mostrando "+visibles+" de "+items.length+" entrenamientos.";
+  const items=[...R.querySelectorAll(":scope>details")];let visibles=0;const resumen={pendiente:0,en_curso:0,completada:0,no_realizada:0,cancelada:0};
+  items.forEach(d=>{const ok=(!jugador||d.dataset.jugador===jugador)&&(!desde||d.dataset.fecha>=desde)&&(!hasta||d.dataset.fecha<=hasta)&&(!estado||d.dataset.estado===estado);d.hidden=!ok;if(ok){visibles++;if(Object.prototype.hasOwnProperty.call(resumen,d.dataset.estado))resumen[d.dataset.estado]++}});
+  fr.textContent="Mostrando "+visibles+" de "+items.length+" entrenamientos · Pendientes: "+resumen.pendiente+" · En curso: "+resumen.en_curso+" · Completadas: "+resumen.completada+" · No realizadas: "+resumen.no_realizada+" · Canceladas: "+resumen.cancelada+".";
  };
  [fj,fd,fh,fe].forEach(x=>x.onchange=aplicarFiltros);
  $("reg-limpiar").onclick=()=>{fj.value="";fd.value="";fh.value="";fe.value="";aplicarFiltros()};
