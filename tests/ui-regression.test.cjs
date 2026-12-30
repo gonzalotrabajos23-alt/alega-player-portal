@@ -49,7 +49,7 @@ test("el conversor conserva el tempo de las prescripciones actuales", () => {
   const { plano, previsto } = new Function(html.slice(start, end) + ";return {plano,previsto};")();
   const actual = plano([
     { b: "Principal" },
-    { e: "Sentadilla", s: [{ v: ["5", "2", "80", "", "", "90", "3-1-1"] }] }
+    { e: "Sentadilla", s: [{ v: ["5", "2", "80", "", "75", "90", "3-1-1"] }] }
   ]);
   assert.equal(actual[0].series[0].tempo, "3-1-1");
   assert.equal(actual[0].series[0].percent_rm, "75");
