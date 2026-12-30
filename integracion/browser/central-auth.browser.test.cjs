@@ -224,9 +224,9 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  });
  await logoutReload;
  const logout=await page.locator("#app").evaluate(frame=>({
-  sync:frame.contentWindow.alegaSync,
-  bridge:frame.contentWindow.alegaCentralBridge,
-  supabase:frame.contentWindow.alegaSupabase,
+  sync:(frame.contentWindow.alegaSync ?? null),
+  bridge:(frame.contentWindow.alegaCentralBridge ?? null),
+  supabase:(frame.contentWindow.alegaSupabase ?? null),
   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden,
   panelOpen:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".panel").classList.contains("open"),
   panelText:frame.contentDocument.querySelector("#alega-player-monitor").shadowRoot.querySelector(".content").innerText,
@@ -248,9 +248,9 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  await externalReload;
  const externalLogout=await page.locator("#app").evaluate(frame=>({
   authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
-  sync:frame.contentWindow.alegaSync,
-  bridge:frame.contentWindow.alegaCentralBridge,
-  supabase:frame.contentWindow.alegaSupabase,
+  sync:(frame.contentWindow.alegaSync ?? null),
+  bridge:(frame.contentWindow.alegaCentralBridge ?? null),
+  supabase:(frame.contentWindow.alegaSupabase ?? null),
   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden,
   fixtureWriteDone:frame.contentWindow.fixtureWriteDone
  }));
@@ -280,9 +280,9 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  await staleReload;
  const staleAuth=await page.locator("#app").evaluate(frame=>({
   authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
-  sync:frame.contentWindow.alegaSync,
-  bridge:frame.contentWindow.alegaCentralBridge,
-  supabase:frame.contentWindow.alegaSupabase,
+  sync:(frame.contentWindow.alegaSync ?? null),
+  bridge:(frame.contentWindow.alegaCentralBridge ?? null),
+  supabase:(frame.contentWindow.alegaSupabase ?? null),
   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden
  }));
  assert.equal(staleAuth.authenticated,false);
