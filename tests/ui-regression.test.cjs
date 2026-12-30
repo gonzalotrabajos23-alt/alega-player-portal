@@ -57,3 +57,17 @@ test("el conversor conserva el tempo de las prescripciones actuales", () => {
   const legacy = plano([{ c: ["Peso muerto", "5", "2", "100", "", "", "120", "Notas"] }]);
   assert.equal(legacy[0].series[0].tempo, "");
 });
+
+test("los filtros móviles clasifican todos los estados del registro", () => {
+  const start = html.indexOf("const grupoEstadoMovil=");
+  const end = html.indexOf(";function pintar", start) + 1;
+  assert.ok(start >= 0 && end > start, "no se encontró el clasificador de estados móviles");
+  const grupoEstadoMovil = new Function(html.slice(start, end) + ";return grupoEstadoMovil;")();
+  assert.equal(grupoEstadoMovil("pendiente"), "pend");
+  assert.equal(grupoEstadoMovil("en curso"), "pend");
+  assert.equal(grupoEstadoMovil("completado"), "hecha");
+  assert.equal(grupoEstadoMovil("completada"), "hecha");
+  assert.equal(grupoEstadoMovil("no realizado"), "no");
+  assert.equal(grupoEstadoMovil("no_realizada"), "no");
+  assert.equal(grupoEstadoMovil("cancelado"), "no");
+});
