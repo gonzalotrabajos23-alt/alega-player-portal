@@ -100,3 +100,9 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - Servicios auxiliares: `downloads.save({filename,data})` y `mcp.callTool("Google Sheets","get_values",{spreadsheetId,range})`. El shim implementa esas firmas. Google Sheets queda como importación manual mediante pegado TSV A:H, no como lectura API automática.
 
 **Alcance de esta conclusión:** la compatibilidad de las firmas de datos usadas por este HTML queda revisada estáticamente; esto no valida la ejecución manual de cada módulo ni cada una de sus operaciones con datos temporales. En particular, el uso de `set(...,{merge:true})` y `update()` solo aparece en la superficie de compatibilidad añadida, no en las llamadas observadas del HTML original.
+
+## Ciclo de cierre de sesión del HTML original
+
+- El HTML original mantiene en variables de ámbito global léxico los mapas de fichas y catálogos (`P`, `E`, `H`, `M`, `C`, `TR`) y registra seis listeners `onSnapshot` sin conservar sus funciones de cancelación.
+- `central-auth.js` retira los puentes globales y emite `alega:central-logout`; el panel nuevo cierra su propia suscripción y limpia su vista. El HTML original no escucha ese evento ni vacía explícitamente sus mapas o DOM.
+- **Pendiente de seguridad:** comprobar y resolver la retención de datos en memoria y el ciclo de vida de los seis canales al cerrar sesión y volver a entrar. No se debe considerar el logout completo del Artifact original hasta validar este comportamiento. No se ha modificado la sesión ni las suscripciones de producción.
