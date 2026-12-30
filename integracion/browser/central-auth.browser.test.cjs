@@ -13,6 +13,7 @@ const files = {
   "/integracion/alega-sync.js": "alega-sync.js",
   "/integracion/central-player-bridge.js": "central-player-bridge.js",
   "/integracion/central-auth.js": "central-auth.js",
+  "/integracion/central-session-guard.js": "central-session-guard.js",
   "/integracion/central-assignment-hook.js": "central-assignment-hook.js",
   "/integracion/central-player-panel.js": "central-player-panel.js"
 };
