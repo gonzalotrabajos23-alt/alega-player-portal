@@ -173,8 +173,11 @@
         })
         .catch(error => { hint.textContent = error.message || "No se pudo activar la actualización en directo"; });
       }
+      const bridgeAtStart = window.alegaCentralBridge;
       cargarJugadores().then(cargar).catch(error => {
+        if (window.alegaCentralBridge !== bridgeAtStart || !panel.classList.contains("open")) return;
         content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron cargar los jugadores.")+'</div>';
+        hint.textContent = "Error de consulta";
       });
     }
     function cerrar() {
@@ -186,13 +189,23 @@
       clearTimeout(refreshTimer);
     }
     launcher.addEventListener("click", () => panel.classList.contains("open") ? cerrar() : abrir());
-    $(".refresh").addEventListener("click", () => cargarJugadores().then(cargar).catch(error => {
-      content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron actualizar los jugadores.")+'</div>';
-      hint.textContent = "Error de consulta";
-    }));
+    $(".refresh").addEventListener("click", () => {
+      const bridgeAtStart = window.alegaCentralBridge;
+      cargarJugadores().then(cargar).catch(error => {
+        if (window.alegaCentralBridge !== bridgeAtStart || !panel.classList.contains("open")) return;
+        content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron actualizar los jugadores.")+'</div>';
+        hint.textContent = "Error de consulta";
+      });
+    });
     select.addEventListener("change", cargar);
     window.addEventListener("alega:central-authenticated", () => {
-      if (panel.classList.contains("open")) cargarJugadores().then(cargar);
+      if (!panel.classList.contains("open")) return;
+      const bridgeAtStart = window.alegaCentralBridge;
+      cargarJugadores().then(cargar).catch(error => {
+        if (window.alegaCentralBridge !== bridgeAtStart || !panel.classList.contains("open")) return;
+        content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron cargar los jugadores.")+'</div>';
+        hint.textContent = "Error de consulta";
+      });
     });
     window.addEventListener("alega:central-logout", () => {
       cerrar();
