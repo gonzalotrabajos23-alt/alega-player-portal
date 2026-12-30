@@ -17,7 +17,7 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 | Jugadores | Listado, ficha, sesiones, lesiones, RM y bienestar asociados | Crear y editar una ficha temporal; comprobar persistencia y borrado solo de esa ficha |
 | Ejercicios | Catálogo, categorías, vídeos/fotos y datos de cada ejercicio | Crear, editar y borrar un ejercicio temporal |
 | Hojas y modelos | Listados, apertura de plantilla y detalle de series | Guardar una hoja/modelo temporal y comprobar sustitución completa del documento |
-| Asignación | Selección de jugadores y generación de hojas individuales | Ya probado con ficha ficticia; quedan varios jugadores y reintentos controlados |
+| Asignación | Selección de jugadores y generación de hojas individuales | Automatizado con fixtures: asignación múltiple, hojas duplicadas, jugadores faltantes y reintento parcial. Prueba manual con ficha ficticia y Supabase real pendiente |
 | Sesiones reales | Consulta de registros y estructura de series | Guardar una sesión real de prueba y verificar que no altera la hoja planificada |
 | RM y objetivos | Lectura de marcas y objetivos por jugador | Guardar y volver a leer una marca temporal; confirmar que no afecta a otros jugadores |
 | Lesiones | Lectura de lesiones activas e históricas | Crear/editar/cerrar una lesión ficticia; verificar que la ficha del jugador conserva el resto de campos |
@@ -77,7 +77,7 @@ Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, s
 
 ## Contraste con la vista de jugador en `main`
 
-- **Discrepancia confirmada:** `alega-sync.js` conserva el campo `tempo` en cada serie importada desde la plantilla; `central-player-panel.js` lo representa en el detalle del registro. Sin embargo, la función `previsto()` de `index.html` en `main` solo muestra reps, kg, RIR, segundos y descanso. La vista del jugador no muestra actualmente el tempo.
+- **Discrepancia confirmada en `main`:** `alega-sync.js` conserva `tempo` y `percent_rm`, pero la función `previsto()` de `index.html` en `main` no representa esos dos campos. La rama conjunta `integration/central-mobile-review` añade su visualización en la prescripción del jugador; esta corrección aún no está desplegada ni validada manualmente con una cuenta autenticada.
 - No se ha modificado `index.html` ni producción. La matriz y el README dejan esta limitación explícita. Si se decide incluir tempo en la prescripción visible al jugador, deberá implementarse y probarse en un cambio independiente del portal.
 
 ## Contraste de las plantillas existentes (consulta de solo lectura)
@@ -120,7 +120,7 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 
 - El encabezado original define `v[4]` como `% RM`; ahora se conserva como `percent_rm` en el JSONB de `tareas` y se representa en el panel del preparador.
 - `v[6]` (tempo) también se conserva y se muestra en el panel del preparador.
-- La vista actual del jugador en `index.html` no representa ni `percent_rm` ni `tempo`. La presentación en el portal de jugador queda pendiente en una rama de interfaz separada; no se ha modificado el HTML de producción.
+- En `main`, la vista del jugador no representa `percent_rm` ni `tempo`. La rama conjunta `integration/central-mobile-review` incorpora ambos campos en la prescripción del jugador; sigue pendiente la prueba visual/funcional autenticada y no se ha modificado producción.
 
 ## Inventario de escrituras del HTML original por módulo
 
