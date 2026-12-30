@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integracion-ordenador-central
+      - integration/central-clean
   pull_request:
     branches:
       - main
