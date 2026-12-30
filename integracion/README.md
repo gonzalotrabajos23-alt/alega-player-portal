@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-CI superada en el commit `19a0a1c78d4ba4419dbd029a800d019f348d3987` (run push #414): **63 pruebas Node y 10 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. El run #414 incluye cinco comprobaciones estáticas nuevas de la migración SQL: SECURITY INVOKER, allowlist, validación de nulos, upsert atómico y permisos de ejecución; además prueba asignación múltiple con reintento parcial idempotente, evita duplicar tareas si una asignación genera varias hojas para un jugador sin omitir a los demás jugadores seleccionados, y verifica que las suscripciones Realtime antiguas se liberan si el panel se cierra y se abre rápidamente. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+CI superada en el commit `d71b598c367df2253b4799d1dbb2588bd851bc7d` (run push #426): **63 pruebas Node y 12 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. El run #414 incluye cinco comprobaciones estáticas nuevas de la migración SQL: SECURITY INVOKER, allowlist, validación de nulos, upsert atómico y permisos de ejecución; además prueba asignación múltiple con reintento parcial idempotente, evita duplicar tareas si una asignación genera varias hojas para un jugador sin omitir a los demás jugadores seleccionados, verifica que las suscripciones Realtime antiguas se liberan si el panel se cierra y se abre rápidamente, y comprueba que errores tardíos de la carga de jugadores y de Realtime no pisan el estado de sesión cerrada. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
@@ -227,7 +227,7 @@ La consulta de Security Advisors del proyecto (29/12/2026) mantiene dos avisos p
 Estos avisos no son causados por los adaptadores de esta integración y no se han cambiado tablas ni políticas durante esta revisión. La aprobación de producción requiere revisar su impacto con el responsable del proyecto.
 
 
-El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión; también descarta respuestas tardías de la carga del selector de jugadores. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos en la interfaz. Este comportamiento tiene una prueba Playwright específica.
+El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión; también descarta respuestas y errores tardíos de la carga del selector de jugadores y de las suscripciones Realtime. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos o mensajes obsoletos en la interfaz. Estos comportamientos tienen pruebas Playwright específicas.
 
 
 ## Escrituras atómicas y migración SQL pendiente
