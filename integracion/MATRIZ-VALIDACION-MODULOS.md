@@ -66,3 +66,11 @@ Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, s
 
 **Conclusión:** la migración de escrituras atómicas sigue siendo una propuesta pendiente de entorno de desarrollo. No aplicar sobre producción como parte de esta integración.
 - **Superado (CI #447):** el commit documental `38cc57e530f15bffb64105ce3da3a8cabfca7fa9` ejecutó correctamente el workflow: comprobación de sintaxis, 63 pruebas Node y 12 pruebas Playwright con Chromium; todos los pasos finalizaron correctamente.
+
+## Revisión adicional del adaptador y esquema operativo
+
+- **Corregido:** `alega-sync.js` convertía con `|| ""` los valores numéricos cero de reps, RIR, kg, segundos, descanso y tempo en cadenas vacías. Se ha cambiado a `?? ""` y añadido una prueba específica con ceros en todos los campos. CI push #448, commit `ddb86f77c97821b3a52068ae6295642a350a2312`: 64 pruebas Node y 12 pruebas Playwright Chromium, todas superadas.
+- **Verificado en PostgreSQL:** existe el índice único `tareas_solicitud_jugador_uidx` sobre `(solicitud_id, jugador_id)`, requerido por el `upsert` idempotente del sincronizador.
+- **Verificado en PostgreSQL:** `registros` tiene clave primaria sobre `tarea_id`, por lo que el modelo actual admite un registro por tarea; el puente de seguimiento indexa los registros por ese campo.
+- **Verificado en PostgreSQL:** las policies de `tareas` permiten lectura a preparador o jugador propietario y escritura a preparador; las de `registros` limitan lectura a preparador/jugador propietario y escritura al jugador propietario con tarea activa. La integración no necesita ni añade políticas nuevas para estas dos tablas.
+- **Pendiente:** prueba de concurrencia real de las RPC de `docs` y recorrido manual de módulos secundarios. No se han hecho escrituras de prueba sobre datos reales.
