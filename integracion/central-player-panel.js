@@ -161,9 +161,19 @@
         const subscriptionId = ++realtimeSeq;
         const bridge = window.alegaCentralBridge;
         bridge.escuchar(() => {
+          if (!panel.classList.contains("open") || subscriptionId !== realtimeSeq ||
+              window.alegaCentralBridge !== bridge) return;
           clearTimeout(refreshTimer);
-          refreshTimer = setTimeout(() => { if (panel.classList.contains("open")) cargar(); },250);
-        }, error => { hint.textContent = error.message || "Realtime no disponible"; })
+          refreshTimer = setTimeout(() => {
+            if (panel.classList.contains("open") && subscriptionId === realtimeSeq &&
+                window.alegaCentralBridge === bridge) cargar();
+          },250);
+        }, error => {
+          if (panel.classList.contains("open") && subscriptionId === realtimeSeq &&
+              window.alegaCentralBridge === bridge) {
+            hint.textContent = error.message || "Realtime no disponible";
+          }
+        })
         .then(stop => {
           // Una suscripción lenta de una apertura anterior no debe quedarse
           // activa ni sustituir el cleanup de una apertura posterior.
@@ -171,7 +181,12 @@
               window.alegaCentralBridge === bridge) stopRealtime = stop;
           else stop();
         })
-        .catch(error => { hint.textContent = error.message || "No se pudo activar la actualización en directo"; });
+        .catch(error => {
+          if (panel.classList.contains("open") && subscriptionId === realtimeSeq &&
+              window.alegaCentralBridge === bridge) {
+            hint.textContent = error.message || "No se pudo activar la actualización en directo";
+          }
+        });
       }
       const bridgeAtStart = window.alegaCentralBridge;
       cargarJugadores().then(cargar).catch(error => {
