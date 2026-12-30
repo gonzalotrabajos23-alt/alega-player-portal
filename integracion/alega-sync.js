@@ -1,10 +1,9 @@
-/* AlegaSync — adaptador inicial para el Ordenador Central.
- * Se carga después de supabase-js y se inicializa con el cliente autenticado:
- * const sync = window.AlegaSync.crear(sb);
+/* AlegaSync — adaptador de datos del Ordenador Central.
+ * Se carga después de supabase-js y se inicializa con el cliente autenticado
+ * por central-auth.js. Lo utiliza el puente de asignación y seguimiento.
  *
  * No contiene claves ni credenciales. RLS de Supabase sigue siendo la autoridad.
- * Este módulo se incorpora primero en una rama de pruebas; no está conectado aún
- * al Artifact del Ordenador Central.
+ * La integración permanece aislada en una rama de validación; no está en producción.
  */
 (() => {
   "use strict";
