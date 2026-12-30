@@ -182,3 +182,10 @@ La revisión de los módulos de sesiones, fuerza/RM, lesiones y bienestar ha ide
 - Los tres puntos anteriores son hallazgos estáticos, no pruebas funcionales superadas ni fallos reproducidos en Supabase.
 - No se ha modificado el HTML original, no se han alterado fichas ni históricos y no se han realizado escrituras en Supabase.
 - Antes de corregirlos, acordar el contrato de datos y añadir pruebas de regresión; especialmente, no recalcular fuerza relativa histórica con un peso corporal actual.
+
+### Fuerza relativa — referencias de rendimiento sin trazabilidad
+
+- El HTML presenta umbrales fijos de fuerza relativa en sentadilla (1,00; 1,25; 1,50 y 2,00 × peso corporal) y los asocia a categorías de competición.
+- En el código revisado no se identifica la fuente, población de referencia, protocolo de sentadilla, criterio de validez del RM ni estratificación por sexo/categoría corporal que justifique esas equivalencias.
+- Riesgo: el usuario puede interpretar esas etiquetas como estándares normativos validados para ligas concretas, cuando el HTML no aporta evidencia ni condiciones de comparación.
+- Acción recomendada: retirar la asociación directa a ligas o documentar una fuente y población comparable; si se mantienen, presentarlas explícitamente como referencias internas orientativas, no como baremos científicos ni criterios de selección.
