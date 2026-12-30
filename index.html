@@ -278,7 +278,7 @@ mis.before(barra);mis.after(vacio);
 function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
  L.forEach(d=>{const s=d.querySelector("summary"),p=s.textContent.split(" · "),fin=["cerrado","caducado"].includes(p.at(-1))?p.pop():"",e=p.at(-1);
   const g=e==="completado"?"hecha":e==="cancelado"||e==="no realizado"||fin==="caducado"?"no":"pend";d.dataset.g=g;
-  const chip=fin==="caducado"&&e!=="cancelado"?"caducado":e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
+  const chip=fin||e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
  barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===vista)));
  barra.hidden=!L.length;vacio.hidden=!L.length||L.some(d=>!d.hidden)}
 new MutationObserver(pintar).observe(mis,{childList:true,subtree:true});pintar();
