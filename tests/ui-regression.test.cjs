@@ -7,7 +7,7 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 
 test("todos los bloques JavaScript inline tienen sintaxis válida", () => {
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   assert.ok(scripts.length >= 2, "se esperaban los bloques de aplicación y filtros");
   scripts.forEach((source, index) => {
@@ -16,7 +16,7 @@ test("todos los bloques JavaScript inline tienen sintaxis válida", () => {
 });
 
 test("el documento no contiene identificadores HTML duplicados", () => {
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   assert.deepEqual(duplicates, []);
 });
@@ -29,16 +29,16 @@ test("se conservan Carga, filtros y navegación móvil", () => {
   ]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /#jugador>\\.tabs\\s*\\{[^}]*position:fixed/s);
-  assert.match(html, /@media\\s*\\(max-width:\\s*620px\\)/);
-  assert.match(html, /@media\\s*\\(max-width:\\s*380px\\)/);
+  assert.match(html, /#jugador>\.tabs\s*\{[^}]*position:fixed/s);
+  assert.match(html, /@media\s*\(max-width:\s*620px\)/);
+  assert.match(html, /@media\s*\(max-width:\s*380px\)/);
 });
 
-test("el panel preparador filtra por jugador, fechas y estado sin escribir datos", () => {
-  assert.match(html, /d\\.dataset\\.jugador=a\\.jugador_id/);
-  assert.match(html, /d\\.dataset\\.fecha=a\\.fecha/);
-  assert.match(html, /d\\.dataset\\.estado=a\\.cancelada\\?"cancelada":g\\?\\.estado\\|\\|"pendiente"/);
-  assert.match(html, /const rangoInvalido=!!\\(desde&&hasta&&desde>hasta\\)/);
+test("el panel preparador filtra por jugador, fechas y estado", () => {
+  assert.match(html, /d\.dataset\.jugador=a\.jugador_id/);
+  assert.match(html, /d\.dataset\.fecha=a\.fecha/);
+  assert.match(html, /d\.dataset\.estado=a\.cancelada\?"cancelada":g\?\.estado\|\|"pendiente"/);
+  assert.match(html, /const rangoInvalido=!!\(desde&&hasta&&desde>hasta\)/);
   assert.match(html, /reg-limpiar/);
 });
 
