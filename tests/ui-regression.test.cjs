@@ -82,7 +82,7 @@ test("los filtros móviles clasifican todos los estados del registro", () => {
 
 test("el filtro del preparador normaliza los estados persistidos", () => {
   const start = html.indexOf("function estadoFiltro(");
-  const end = html.indexOf("\\n", start);
+  const end = html.indexOf("\n", start);
   assert.ok(start >= 0 && end > start, "no se encontró el normalizador de estados");
   const estadoFiltro = new Function(html.slice(start, end) + ";return estadoFiltro;")();
   assert.equal(estadoFiltro("completado"), "completada");
