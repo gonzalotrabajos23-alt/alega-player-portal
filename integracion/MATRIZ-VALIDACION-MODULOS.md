@@ -149,3 +149,36 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - La revisión del HTML original no encontró llamadas a `set(...,{merge:true})` ni a `update(patch)`. Los módulos observados persisten mediante `put()`/`write()` y `delete()`.
 - Por tanto, las RPC `alega_docs_set_merge` y `alega_docs_update` no son requisito para los flujos actualmente observados. Su migración sigue pendiente y será obligatoria únicamente antes de habilitar código que invoque esas operaciones.
 - No se ha aplicado SQL a producción. La migración requiere validación en un entorno de desarrollo antes de habilitar esas firmas.
+
+## Hallazgos adicionales de auditoría estática del HTML original
+
+La revisión de los módulos de sesiones, fuerza/RM, lesiones y bienestar ha identificado los siguientes puntos. Son hallazgos de lectura de código; no se han reproducido con datos reales ni se ha modificado el HTML original.
+
+### Bienestar / RPE — validación de importación insuficiente
+
+- importText() convierte intensidad con parseInt() y fatigas/minutos con parseFloat(), pero solo rechaza NaN.
+- Por tanto, cadenas parcialmente numéricas como 7abc pueden aceptarse como 7; intensidades decimales pueden truncarse; tampoco se comprueban los rangos esperados de intensidad, fatiga o minutos.
+- La fecha se valida con una expresión regular de formato dd/mm/aaaa, pero no se comprueba que exista en el calendario. Una fecha imposible puede transformarse en un valor ISO inválido.
+- La entrada manual comprueba que fatigas y minutos no estén vacíos, pero no valida por código sus rangos; los atributos min/max de los inputs no bastan porque el guardado se ejecuta mediante onclick y no mediante validación de envío de formulario.
+- Riesgo: registros de bienestar con valores fuera de escala, fechas imposibles o valores truncados pueden incorporarse a la base y contaminar los resúmenes.
+- Acción recomendada: validación estricta de fecha real y conversión numérica completa, con rangos acordados para cada campo. Añadir tests de importación antes de modificar el HTML.
+
+### Fuerza / RM — atribución retrospectiva del peso corporal
+
+- Al guardar el peso corporal, rsv asigna ese peso a todos los tests cuyo campo bw está vacío.
+- La visualización de fuerza relativa también utiliza el peso corporal actual como fallback para tests sin bw.
+- Riesgo: un peso corporal registrado hoy puede atribuirse retrospectivamente a RM antiguos. La evolución de fuerza relativa puede parecer más precisa de lo que realmente permiten los datos y no representar el peso corporal que tenía el jugador en la fecha del test.
+- Acción recomendada: asociar el peso corporal a cada control cuando se realiza; no completar tests históricos con el peso actual. Si no existe peso contemporáneo, mostrar la fuerza relativa como no disponible para ese control.
+
+### Sesiones reales — campos de prescripción no reflejados en la vista de ejecución original
+
+- La conversión fromPlan() construye la ejecución inicial a partir de las series planificadas, pero solo incorpora repeticiones, kg, RIR y segundos.
+- No traslada % RM, descanso ni tempo a la estructura que consume la tabla de ejecución del HTML original.
+- Alcance: esto no demuestra pérdida en el documento de la hoja ni en el adaptador de asignación; identifica que esos campos no forman parte de la vista de ejecución original revisada. La rama conjunta del portal sí trabaja en representar % RM y tempo al jugador.
+- Pendiente de decisión funcional: confirmar si el jugador debe ver también descanso y tempo en el registro de sesión real o si basta con la prescripción previa.
+
+### Estado de validación
+
+- Los tres puntos anteriores son hallazgos estáticos, no pruebas funcionales superadas ni fallos reproducidos en Supabase.
+- No se ha modificado el HTML original, no se han alterado fichas ni históricos y no se han realizado escrituras en Supabase.
+- Antes de corregirlos, acordar el contrato de datos y añadir pruebas de regresión; especialmente, no recalcular fuerza relativa histórica con un peso corporal actual.
