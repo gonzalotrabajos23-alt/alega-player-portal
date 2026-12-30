@@ -163,3 +163,34 @@ test("libera una suscripción Realtime antigua si se cierra y reabre antes de co
  await launcher.click();
  assert.deepEqual(await page.evaluate(()=>window.stoppedSubscriptions),["old","current"]);
 });
+
+
+test("un error tardío al cargar jugadores no pisa el estado de sesión cerrada",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ await page.evaluate(()=>{
+  window.rejectPlayers=null;
+  window.alegaSync.obtenerJugadores=()=>new Promise((resolve,reject)=>{window.rejectPlayers=reject});
+ });
+ const panel=page.locator("#alega-player-monitor");
+ await panel.locator("button.launcher").click();
+ await page.waitForFunction(()=>typeof window.rejectPlayers==="function");
+ await page.evaluate(()=>{
+  window.alegaSync=null;
+  window.alegaCentralBridge=null;
+  window.dispatchEvent(new Event("alega:central-logout"));
+  window.rejectPlayers(new Error("error privado de consulta tardía"));
+ });
+ await page.waitForTimeout(100);
+ assert.match(await panel.locator(".content").innerText(),/Inicia sesión como preparador/);
+ assert.doesNotMatch(await panel.locator(".content").innerText(),/error privado de consulta tardía/);
+ assert.match(await panel.locator(".hint").innerText(),/Sesión cerrada/);
+});
