@@ -74,3 +74,8 @@ Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, s
 - **Verificado en PostgreSQL:** `registros` tiene clave primaria sobre `tarea_id`, por lo que el modelo actual admite un registro por tarea; el puente de seguimiento indexa los registros por ese campo.
 - **Verificado en PostgreSQL:** las policies de `tareas` permiten lectura a preparador o jugador propietario y escritura a preparador; las de `registros` limitan lectura a preparador/jugador propietario y escritura al jugador propietario con tarea activa. La integración no necesita ni añade políticas nuevas para estas dos tablas.
 - **Pendiente:** prueba de concurrencia real de las RPC de `docs` y recorrido manual de módulos secundarios. No se han hecho escrituras de prueba sobre datos reales.
+
+## Contraste con la vista de jugador en `main`
+
+- **Discrepancia confirmada:** `alega-sync.js` conserva el campo `tempo` en cada serie importada desde la plantilla; `central-player-panel.js` lo representa en el detalle del registro. Sin embargo, la función `previsto()` de `index.html` en `main` solo muestra reps, kg, RIR, segundos y descanso. La vista del jugador no muestra actualmente el tempo.
+- No se ha modificado `index.html` ni producción. La matriz y el README dejan esta limitación explícita. Si se decide incluir tempo en la prescripción visible al jugador, deberá implementarse y probarse en un cambio independiente del portal.
