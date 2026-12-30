@@ -5,6 +5,7 @@ on:
     branches:
       - integracion-ordenador-central
       - integration/central-clean
+      - integration/central-mobile-review
   pull_request:
     branches:
       - main
