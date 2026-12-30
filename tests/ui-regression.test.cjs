@@ -37,7 +37,7 @@ test("se conservan Carga, filtros y navegación móvil", () => {
 test("el panel preparador filtra por jugador, fechas y estado", () => {
   assert.match(html, /d\.dataset\.jugador=a\.jugador_id/);
   assert.match(html, /d\.dataset\.fecha=a\.fecha/);
-  assert.match(html, /d\\.dataset\\.estado=a\\.cancelada\\?"cancelada":estadoFiltro\\(g\\?\\.estado\\)/);
+  assert.match(html, /d\.dataset\.estado=a\.cancelada\?"cancelada":estadoFiltro\(g\?\.estado\)/);
   assert.match(html, /const rangoInvalido=!!\(desde&&hasta&&desde>hasta\)/);
   assert.match(html, /reg-limpiar/);
 });
