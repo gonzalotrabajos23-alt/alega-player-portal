@@ -128,17 +128,24 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 |---|---|---|---|
 | Ficha de jugador | `jugadores/{id}` | `nom`, `dor`, `pos`, `ses`, `les`, `tests`, `peso`, `obj`, `foto`, `wl` | Contrato estático revisado; escritura completa del documento vía `write()` |
 | Catálogo de ejercicios | `ejercicios/{id}` | `n`, `z`, `b`, `m`, `mp`, `ms`, `src`, `v`, `foto` | Contrato estático revisado; alta, edición y borrado usan `put()` |
-| Hojas de fuerza | `hojas/{id}` | `pid`, `f`, `name`, `model`, `rows`, `real` (cuando existe) | Flujo principal de asignación validado; resto de operaciones pendiente de recorrido manual |
+| Hojas de fuerza | `hojas/{id}` | `pid`, `f`, `name`, `model`, `rows`, `real` (cuando existe) | Adaptador de asignación cubierto por pruebas automatizadas; ejecución con el HTML auténtico y recorrido manual pendiente |
 | Modelos de fuerza | `modelos/{id}` | `name`, `rows` y metadatos de plantilla | Contrato estático revisado; persistencia por `put()` |
 | Calendario | `cal/{id}` | `f`, `t`, `h`, `k`, `ti`, `l`, `mo`, `n` | Contrato estático revisado; recorrido manual pendiente |
 | Carga de pista | `pista/{fecha}` | `f`, `ex` | Contrato estático revisado; recorrido manual pendiente |
 | Bienestar / RPE | `jugadores/{id}.wl` | Fecha, hora, intensidad, fatiga general/muscular, tratamiento, músculo y minutos | Importación TSV A:H contrastada; duplicidad de filas y guardado masivo requieren validación operativa |
 | PDF y copia de seguridad | Descarga local; lectura de las seis colecciones | PDF de sesión y JSON de backup | No escriben en Supabase; backup aborta si una colección llega a 1.000 filas para evitar exportación truncada |
 
-**Límite de validación:** salvo el flujo principal de hojas, esta tabla acredita el contrato de datos y la ruta de escritura observados, no un recorrido funcional completo de cada botón ni de todos los casos de error.
+**Límite de validación:** esta tabla acredita el contrato de datos y las rutas de escritura observadas estáticamente, además de las pruebas automatizadas de adaptadores. No acredita un recorrido funcional completo del HTML auténtico ni de cada botón o caso de error. El flujo real Ordenador Central → Supabase → Alega Player → registro → retorno al panel sigue pendiente.
 
 ## Particularidad de la importación de bienestar
 
 - El HTML original evita repetir un registro comparando `fecha + hora`, pero solo activa esa deduplicación cuando el campo hora (`h`) no está vacío.
 - Si la hoja TSV entrega únicamente fecha y no hora, volver a importar las mismas filas puede añadirlas de nuevo. No se ha cambiado esta lógica: sin una clave de origen no es posible distinguir de forma segura una repetición de dos registros legítimos del mismo jugador y día.
 - Antes de declarar idempotente toda la importación de bienestar, comprobar si la columna A de la hoja real siempre incluye hora y decidir la clave estable para las filas sin hora.
+
+
+## Requisito de la migración de escrituras atómicas
+
+- La revisión del HTML original no encontró llamadas a `set(...,{merge:true})` ni a `update(patch)`. Los módulos observados persisten mediante `put()`/`write()` y `delete()`.
+- Por tanto, las RPC `alega_docs_set_merge` y `alega_docs_update` no son requisito para los flujos actualmente observados. Su migración sigue pendiente y será obligatoria únicamente antes de habilitar código que invoque esas operaciones.
+- No se ha aplicado SQL a producción. La migración requiere validación en un entorno de desarrollo antes de habilitar esas firmas.
