@@ -21,7 +21,7 @@
   }
 
   function crear(sb, opciones = {}) {
-    if (!sb?.from || !sb?.channel) throw new Error("AlegaDbCompat necesita un cliente Supabase v2.");
+    if (!sb?.from || !sb?.channel || !sb?.rpc) throw new Error("AlegaDbCompat necesita un cliente Supabase v2.");
     const tabla = opciones.tabla || "docs";
     const permitidas = new Set(opciones.colecciones || [
       "jugadores", "ejercicios", "hojas", "modelos", "cal", "pista"
@@ -162,8 +162,21 @@
             throw new Error("El documento debe ser un objeto.");
           }
           if (config?.merge) {
-            const actual = await obtenerDocumento(nombre, id);
-            value = fusionarMapas(actual?.data || {}, value);
+            await comprobarStaff();
+            const { data: guardado, error } = await sb.rpc("alega_docs_set_merge", {
+              p_coleccion: nombre,
+              p_id: id,
+              p_patch: value
+            });
+            if (error) throw new Error("No se pudo fusionar " + nombre + "/" + id + ": " + error.message);
+            if (!guardado) throw new Error("No se pudo confirmar la fusión de " + nombre + "/" + id + ".");
+            notificarEscrituraLocal(nombre);
+            if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+              window.dispatchEvent(new CustomEvent("alega:document-written", {
+                detail: { coleccion: nombre, id, data: clone(guardado.data) }
+              }));
+            }
+            return guardado;
           }
           return put(nombre + "/" + id, value);
         },
@@ -171,9 +184,21 @@
           if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
             throw new Error("La actualización debe ser un objeto.");
           }
-          const actual = await obtenerDocumento(nombre, id);
-          if (!actual) throw new Error("No existe el documento " + nombre + "/" + id + ".");
-          return put(nombre + "/" + id, { ...actual.data, ...clone(patch) });
+          await comprobarStaff();
+          const { data: guardado, error } = await sb.rpc("alega_docs_update", {
+            p_coleccion: nombre,
+            p_id: id,
+            p_patch: clone(patch)
+          });
+          if (error) throw new Error("No se pudo actualizar " + nombre + "/" + id + ": " + error.message);
+          if (!guardado) throw new Error("No se pudo confirmar la actualización de " + nombre + "/" + id + ".");
+          notificarEscrituraLocal(nombre);
+          if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+            window.dispatchEvent(new CustomEvent("alega:document-written", {
+              detail: { coleccion: nombre, id, data: clone(guardado.data) }
+            }));
+          }
+          return guardado;
         },
         async delete() {
           return eliminarDocumento(nombre, id);
