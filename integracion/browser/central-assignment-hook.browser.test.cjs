@@ -129,16 +129,17 @@ test("bloquea hojas duplicadas de un jugador y espera a los demás seleccionados
    window.sentTasks=[];
    window.alegaSync={async obtenerPlantillas(){return [];}};
    window.alegaCentralBridge={async enviarHoja(args){window.sentTasks.push(args);return {confirmada:true};}};
-   document.getElementById("assign").onclick=function(){
+   document.getElementById("assign").onclick=async function(){
     for(const id of ["hoja-uno","hoja-dos"]){
      window.dispatchEvent(new CustomEvent("alega:document-written",{detail:{
       coleccion:"hojas",id,data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza",rows:[{e:"Sentadilla"}]}
      }}));
     }
-    setTimeout(()=>window.dispatchEvent(new CustomEvent("alega:document-written",{detail:{
+    await new Promise(resolve=>setTimeout(resolve,100));
+    window.dispatchEvent(new CustomEvent("alega:document-written",{detail:{
      coleccion:"hojas",id:"hoja-tres",
      data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza B",rows:[{e:"Press"}]}
-    }})),100);
+    }}));
    };
    </script>
    <script src="/central-assignment-hook.js"></script>
