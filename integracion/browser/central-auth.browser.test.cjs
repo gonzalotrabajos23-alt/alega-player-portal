@@ -29,7 +29,8 @@ window.supabase={createClient:function(){
    async getSession(){return {data:{session:null},error:null};},
    async getUser(){return {data:{user},error:null};},
    async signInWithPassword(){return {data:{user,session:{access_token:"test-token"}},error:null};},
-   async signOut(){return window.__signOutError?{error:{message:"fallo simulado"}}:{error:null};}
+   async signOut(){return window.__signOutError?{error:{message:"fallo simulado"}}:{error:null};},
+   onAuthStateChange(callback){window.__authStateCallback=callback;return {data:{subscription:{unsubscribe(){}}}};}
   },
   from:function(table){
    let row=null,filters={},mode="read";
@@ -54,6 +55,14 @@ window.supabase={createClient:function(){
  return client;
 }};
 `;
+
+async function frameAuthLoginAgain(page){
+ const frame=page.frameLocator("#app");
+ await frame.locator('input[name="usuario"]').fill("preparador");
+ await frame.locator('input[name="password"]').fill("password-de-prueba");
+ await frame.locator("#alega-central-auth form").evaluate(form=>form.requestSubmit());
+ await page.waitForFunction(()=>document.querySelector("#app")?.contentDocument?.querySelector("#alega-central-auth")?.hidden===true);
+}
 
 test("autentica un preparador y ejecuta una escritura mediante el shim original", async t => {
  const server=http.createServer((req,res)=>{
@@ -224,6 +233,24 @@ test("autentica un preparador y ejecuta una escritura mediante el shim original"
  assert.equal(logout.authVisible,true);
  assert.equal(logout.panelOpen,false);
  assert.match(logout.panelText,/Inicia sesión como preparador/);
+
+ // Una revocación/expiración comunicada por Supabase también debe retirar los puentes.
+ await frameAuthLoginAgain(page);
+ const externalLogout=await page.locator("#app").evaluate(frame=>{
+  frame.contentWindow.__authStateCallback("SIGNED_OUT",null);
+  return {
+   authenticated:frame.contentWindow.AlegaCentralAuthInstance.autenticado,
+   sync:frame.contentWindow.alegaSync,
+   bridge:frame.contentWindow.alegaCentralBridge,
+   supabase:frame.contentWindow.alegaSupabase,
+   authVisible:!frame.contentDocument.querySelector("#alega-central-auth").hidden
+  };
+ });
+ assert.equal(externalLogout.authenticated,false);
+ assert.equal(externalLogout.sync,null);
+ assert.equal(externalLogout.bridge,null);
+ assert.equal(externalLogout.supabase,null);
+ assert.equal(externalLogout.authVisible,true);
 
  assert.deepEqual(errors,[]);
 
