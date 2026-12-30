@@ -123,8 +123,9 @@ test("una carga de jugadores pendiente no restaura nombres privados después del
   window.pendingPlayers([{id:"private-player",nombre:"Jugador privado",dorsal:99}]);
  });
  await page.waitForTimeout(100);
- const selector=panel.getByRole("combobox");
- assert.match(await selector.innerText(),/Inicia sesión como preparador/);
- assert.doesNotMatch(await selector.innerText(),/Jugador privado/);
+ const selector=panel.locator("select");
+ const selectorText=await selector.evaluate(el=>el.textContent);
+ assert.match(selectorText,/Inicia sesión como preparador/);
+ assert.doesNotMatch(selectorText,/Jugador privado/);
  assert.equal(await panel.locator(".panel").evaluate(el=>el.classList.contains("open")),false);
 });
