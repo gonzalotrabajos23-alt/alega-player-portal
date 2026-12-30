@@ -52,6 +52,18 @@
       try { onMessage(value); } catch {}
     }
 
+    function limpiarSesion() {
+      const habiaSesion = autenticado || sync || window.alegaSync ||
+        window.alegaCentralBridge || window.alegaSupabase;
+      autenticado = false;
+      sync = null;
+      window.alegaSync = null;
+      window.alegaCentralBridge = null;
+      window.alegaSupabase = null;
+      overlay.hidden = false;
+      if (habiaSesion) window.dispatchEvent(new Event("alega:central-logout"));
+    }
+
     async function autorizar() {
       // No declarar la sesión válida si faltan los adaptadores que conectan
       // el Artifact con las tablas de Alega Player.
@@ -103,6 +115,12 @@
       } finally {
         button.disabled = false;
       }
+    });
+
+    // Si Supabase cierra la sesión por expiración o revocación del refresh
+    // token, retirar también los puentes que ya estaban publicados en window.
+    sb.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") limpiarSesion();
     });
 
     // Shim de compatibilidad para que el HTML original pueda seguir pidiendo
@@ -251,12 +269,7 @@
       async salir() {
         const { error: signOutError } = await sb.auth.signOut({ scope: "local" });
         if (signOutError) throw new Error("No se pudo cerrar sesión: " + signOutError.message);
-        autenticado = false;
-        window.alegaSync = null;
-        window.alegaCentralBridge = null;
-        window.alegaSupabase = null;
-        window.dispatchEvent(new Event("alega:central-logout"));
-        overlay.hidden = false;
+        limpiarSesion();
         mensaje("Sesión cerrada.");
       },
       get autenticado() { return autenticado; },
