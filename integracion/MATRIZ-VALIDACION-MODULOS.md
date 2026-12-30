@@ -105,4 +105,11 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 
 - El HTML original mantiene en variables de ámbito global léxico los mapas de fichas y catálogos (`P`, `E`, `H`, `M`, `C`, `TR`) y registra seis listeners `onSnapshot` sin conservar sus funciones de cancelación.
 - `central-auth.js` retira los puentes globales y emite `alega:central-logout`; el panel nuevo cierra su propia suscripción y limpia su vista. El HTML original no escucha ese evento ni vacía explícitamente sus mapas o DOM.
-- **Pendiente de seguridad:** comprobar y resolver la retención de datos en memoria y el ciclo de vida de los seis canales al cerrar sesión y volver a entrar. No se debe considerar el logout completo del Artifact original hasta validar este comportamiento. No se ha modificado la sesión ni las suscripciones de producción.
+- **Resuelto en la capa de integración:** `central-session-guard.js` escucha `alega:central-logout` y reconstruye el `iframe srcdoc`. La navegación destruye el DOM, los bindings léxicos (`P`, `E`, `H`, `M`, `C`, `TR`), los callbacks pendientes y las seis suscripciones Realtime del documento anterior. Tras el nuevo documento, el Artifact espera a una autenticación nueva antes de volver a crear sus listeners. Playwright valida la destrucción de estado/DOM, logout correcto, `SIGNED_OUT`, respuesta tardía de perfil y rechazo de `signOut`. No se ha modificado el HTML original ni la sesión de producción.
+
+
+## Validación del cierre de sesión del Artifact
+
+- El cargador carga `central-session-guard.js` junto con los adaptadores. El guard reinicia el iframe solo cuando recibe el evento de cierre de sesión emitido tras un `signOut` correcto o una revocación `SIGNED_OUT`.
+- La prueba Playwright `central-session-guard.browser.test.cjs` confirma que se destruyen el estado de memoria y el DOM del documento previo.
+- La prueba `central-auth.browser.test.cjs` confirma el rechazo de `signOut` sin reinicio, la reconstrucción tras cierre correcto, el retorno a login tras `SIGNED_OUT` y que una respuesta tardía de perfil no puede restaurar una sesión anterior.
