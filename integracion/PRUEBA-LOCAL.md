@@ -6,7 +6,7 @@ Esta guía permite ejecutar el cargador de la rama de integración en tu propio 
 
 Descarga el ZIP actualizado:
 
-https://github.com/gonzalotrabajos23-alt/alega-player-portal/archive/refs/heads/integracion-ordenador-central.zip
+https://github.com/gonzalotrabajos23-alt/alega-player-portal/archive/refs/heads/integration/central-clean.zip
 
 Descomprímelo en una carpeta fácil de localizar.
 
