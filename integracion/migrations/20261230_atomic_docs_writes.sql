@@ -79,9 +79,9 @@ as $$
 declare
   v_row public.docs;
 begin
-  if p_coleccion not in ('jugadores','ejercicios','hojas','modelos','cal','pista')
+  if p_coleccion is null or p_coleccion not in ('jugadores','ejercicios','hojas','modelos','cal','pista')
      or p_id is null or btrim(p_id) = ''
-     or jsonb_typeof(p_patch) <> 'object' then
+     or p_patch is null or jsonb_typeof(p_patch) <> 'object' then
     raise exception 'Colección, ID o patch no válido.';
   end if;
 
