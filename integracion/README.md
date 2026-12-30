@@ -74,7 +74,7 @@ Con Node.js instalado, desde la raíz del repositorio:
 node --test integracion/*.test.js
 ```
 
-Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
+Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. El adaptador también reproduce el merge recursivo de mapas de Firestore en `set(data, {merge:true})`; los arrays se sustituyen completos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
 
 ## Cargar el HTML original sin volver a copiar el código
 
