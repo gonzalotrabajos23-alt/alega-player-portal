@@ -125,13 +125,13 @@ const plano=rows=>{
   const raw=Array.isArray(r.s)?r.s:legacy?[{v:legacy.slice(1,7)}]:[];
   const series=raw.filter(x=>x&&typeof x==="object").map(x=>{
    const v=Array.isArray(x.v)?x.v:[];
-   return {reps:v[0]??x.reps??"",rir:v[1]??x.rir??"",kg:v[2]??x.kg??"",segs:v[3]??x.segs??"",rest:v[5]??x.rest??""};
+   return {reps:v[0]??x.reps??"",rir:v[1]??x.rir??"",kg:v[2]??x.kg??"",segs:v[3]??x.segs??"",rest:v[5]??x.rest??"",tempo:v[6]??x.tempo??""};
   });
   out.push({bloque,ejercicio:e.trim(),obs:String(r.o??legacy?.[7]??""),series});
  }
  return out;
 };
-const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest].filter(Boolean).join(" · ")||"–";
+const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest,x.tempo&&"tempo "+x.tempo].filter(Boolean).join(" · ")||"–";
 const leer=(v,max,entero)=>{v=v.trim().replace(",",".");if(!v)return "";const n=Number(v);return /^\d{1,3}(\.\d{1,2})?$/.test(v)&&n<=max&&(!entero||Number.isInteger(n))?v:null};
 const estados={completada:"completado",en_curso:"en curso",no_realizada:"no realizado"};
 
