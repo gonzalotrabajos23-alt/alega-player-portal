@@ -552,6 +552,6 @@ test("conserva valores numéricos cero en la conversión de series", () => {
     bloque: "",
     ejercicio: "Sentadilla",
     obs: "",
-    series: [{ reps: 5, rir: 0, kg: 0, segs: 0, rest: 0, tempo: 0 }]
+    series: [{ reps: 5, rir: 0, kg: 0, segs: 0, percent_rm: "", rest: 0, tempo: 0 }]
   }]);
 });
