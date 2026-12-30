@@ -55,10 +55,10 @@ Las funciones devuelven los registros originales de Supabase, sin transformar ni
 
 ## Estado de integración
 
-- Adaptadores y pruebas en la rama `integracion-ordenador-central`; no desplegados en el portal de jugadores.
-- La configuración SQL ya se aplicó y verificó en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL.
+- Adaptadores y pruebas en la rama limpia `integration/central-clean`; no desplegados en el portal de jugadores. La rama `integracion-ordenador-central` es la extracción anterior y no debe usarse como base.
+- La configuración SQL de Realtime y permisos se aplicó y verificó previamente en Supabase: `docs`, `tareas` y `registros` están en `supabase_realtime`; `docs` usa replica identity FULL. Esta rama no vuelve a ejecutar la migración ni modifica el esquema.
 - `authenticated` tiene SELECT/INSERT/UPDATE/DELETE en `docs`; las policies de escritura y borrado exigen `private.es_staff()`.
-- Comprobación posterior: 59 documentos, 1 tarea y 1 registro; la migración no modificó filas.
+- Las cifras de filas de comprobaciones anteriores son snapshots históricos y no deben tomarse como inventario actual. Consultar la base de datos antes de cualquier intervención.
 - Validado manualmente con el HTML completo original en navegador local: carga y autenticación, lectura de datos, asignación controlada a una ficha ficticia, recepción de la tarea en Alega Player, revisión de la prescripción y registro completo por el jugador. El panel del Ordenador Central recibió y mostró la ejecución. Esta prueba confirma el flujo principal bidireccional; no equivale a validar todos los módulos ni todos los escenarios operativos.
 
 
@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-Última ejecución verificada en GitHub Actions para el commit `1c1de68f6817f5c3ddd9155c24cc2b2c9daddf6e`: **CI completada correctamente**, incluyendo sintaxis, pruebas de adaptadores y pruebas de navegador con Chromium. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+Última ejecución verificada en GitHub Actions para el commit actual `3002a85e5adb54f5699998e8e013eca493f8f7e8` (run #311): **CI completada correctamente**, con 54 pruebas Node y 6 pruebas de navegador Playwright con Chromium. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
