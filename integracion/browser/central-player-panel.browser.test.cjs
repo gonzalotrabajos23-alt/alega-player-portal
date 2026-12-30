@@ -66,3 +66,34 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
  await frame.locator("button.launcher").click();
  assert.equal(await page.evaluate(()=>window.stopRealtimeCalled),true);
 });
+
+
+test("una respuesta de seguimiento que llega después del logout no restaura datos del jugador",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ await page.evaluate(()=>{
+  window.pendingConsultation=null;
+  window.alegaCentralBridge.consultar=()=>new Promise(resolve=>{window.pendingConsultation=resolve});
+ });
+ const panel=page.locator("#alega-player-monitor");
+ await panel.locator("button.launcher").click();
+ await panel.getByRole("combobox").selectOption("jugador-1");
+ await page.waitForFunction(()=>typeof window.pendingConsultation==="function");
+ await page.evaluate(()=>{
+  window.alegaCentralBridge=null;
+  window.dispatchEvent(new Event("alega:central-logout"));
+  window.pendingConsultation([{id:"private-task",fecha:"2026-12-30",nombre:"Dato privado tras logout",ejercicios:[],registro:null}]);
+ });
+ await page.waitForTimeout(100);
+ assert.match(await panel.locator(".content").innerText(),/Inicia sesión como preparador/);
+ assert.doesNotMatch(await panel.locator(".content").innerText(),/Dato privado tras logout/);
+ assert.equal(await panel.locator(".panel").evaluate(el=>el.classList.contains("open")),false);
+});
