@@ -13,6 +13,12 @@ test("autenticación publica el puente con el mismo nombre que consume el ordena
   assert.match(auth, /window\.alegaCentralBridge\s*=\s*window\.AlegaCentralBridge\.crear\(sync\)/);
 });
 
+test("la autenticación falla de forma cerrada si falta cualquiera de los adaptadores", () => {
+  assert.match(auth, /typeof window\.AlegaSync\?\.crear !== "function"/);
+  assert.match(auth, /typeof window\.AlegaCentralBridge\?\.crear !== "function"/);
+  assert.match(auth, /No se han cargado los adaptadores del Ordenador Central/);
+});
+
 test("el puente se inicializa solo después de crear AlegaSync", () => {
   const syncPosition = auth.indexOf("sync = window.AlegaSync.crear(sb)");
   const bridgePosition = auth.indexOf("window.AlegaCentralBridge.crear(sync)");
