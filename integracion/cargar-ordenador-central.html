@@ -20,23 +20,33 @@ small{color:#9eacc5}
 </head>
 <body>
 <h1>Ordenador central · Alega Cantabria</h1>
-<p>Abre aquí una copia HTML del Artifact original. El código se ejecuta en este portal y utiliza la base de datos compartida. No se modifica el archivo original.</p>
+<p>Este cargador debe alojarse en un dominio independiente de Alega Player. Abre únicamente una copia HTML propia del ordenador central.</p>
 <section class="panel">
   <label for="htmlFile">Archivo HTML del ordenador central</label><br><br>
   <input id="htmlFile" type="file" accept=".html,.htm,text/html">
   <button id="load" type="button" disabled>Cargar ordenador central</button>
   <p id="status" role="status" aria-live="polite">Selecciona el HTML original.</p>
-  <small>Usa únicamente el archivo original del ordenador central. No cargues HTML de terceros.</small>
+  <small>No cargues HTML de terceros ni archivos cuyo contenido no controles.</small>
 </section>
 <iframe id="app" title="Ordenador central Alega Cantabria" hidden></iframe>
 <script>
 (() => {
   "use strict";
+  // Origen oficial del portal de jugadores. El ordenador central nunca debe
+  // ejecutar HTML cargado por el usuario dentro de ese mismo origen.
+  const PLAYER_PORTAL_URL = "https://alega-player-portal.onrender.com/";
   const input = document.getElementById("htmlFile");
   const button = document.getElementById("load");
   const status = document.getElementById("status");
   const frame = document.getElementById("app");
   let selected = null;
+
+  if (location.origin === new URL(PLAYER_PORTAL_URL).origin) {
+    input.disabled = true;
+    button.disabled = true;
+    status.textContent = "Bloqueado por seguridad: el ordenador central debe alojarse en un dominio distinto al portal de jugadores.";
+    return;
+  }
 
   frame.addEventListener("load", () => {
     if (!frame.hidden && frame.srcdoc) {
@@ -65,23 +75,25 @@ small{color:#9eacc5}
     button.disabled = true;
     status.textContent = "Preparando el portal…";
     try {
+      if (location.origin === new URL(PLAYER_PORTAL_URL).origin) {
+        throw new Error("Bloqueado por seguridad: el cargador y Alega Player no pueden compartir origen.");
+      }
       if (selected.size > 5 * 1024 * 1024) throw new Error("El HTML supera el límite de 5 MB.");
       const original = await selected.text();
       if (!/<html\b/i.test(original) || !/<body\b/i.test(original)) {
         throw new Error("El archivo no parece ser el HTML completo del ordenador central.");
       }
 
-      // Reutiliza la configuración publicable del portal Alega Player, sin duplicar claves.
-      const portal = await fetch("../index.html", { cache: "no-store" });
-      if (!portal.ok) throw new Error("No se pudo leer la configuración del portal.");
+      // La configuración se lee del portal de jugadores, pero el HTML se
+      // ejecuta en el origen independiente del cargador.
+      const portal = await fetch(PLAYER_PORTAL_URL, { cache: "no-store", mode: "cors" });
+      if (!portal.ok) throw new Error("No se pudo leer la configuración del portal de jugadores.");
       const portalHtml = await portal.text();
       const cfg = portalHtml.match(/const CFG=\{url:"([^"]+)",key:"([^"]+)",dominio:"([^"]+)"\}/);
       if (!cfg) throw new Error("No se encontró la configuración pública de Supabase.");
 
       const base = new URL("./", location.href).href;
       const config = { url: cfg[1], key: cfg[2], dominio: cfg[3] };
-      // Evita que el parser del documento anfitrión cierre este script inline,
-      // pero genera etiquetas de cierre HTML reales dentro del srcdoc.
       const closeScript = "</scr" + "ipt>";
       const bootstrap = [
         '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js">' + closeScript,
@@ -93,8 +105,7 @@ small{color:#9eacc5}
         '<script src="' + base + 'central-player-panel.js">' + closeScript,
         '<script>window.ALEGA_CENTRAL_CONFIG=' + JSON.stringify(config) + ';window.AlegaCentralAuthInstance=window.AlegaCentralAuth.iniciar(window.ALEGA_CENTRAL_CONFIG);' + closeScript
       ].join("");
-      const preparado = insertarAntesDelCodigoOriginal(original, bootstrap);
-      frame.srcdoc = preparado;
+      frame.srcdoc = insertarAntesDelCodigoOriginal(original, bootstrap);
       frame.hidden = false;
       status.textContent = "Abriendo el ordenador central…";
     } catch (error) {
