@@ -1,6 +1,6 @@
 # Integración del Ordenador Central
 
-Este módulo está aislado en la rama `integracion-ordenador-central`. No se carga en producción.
+Este módulo se ha extraído sobre `main` en la rama `integration/central-clean`, sin arrastrar el historial divergente de la rama de trabajo original. No se carga en producción.
 
 ## Requisito
 
