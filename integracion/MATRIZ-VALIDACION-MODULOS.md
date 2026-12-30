@@ -86,5 +86,5 @@ Snapshot del proyecto conectado el 30-12-2026, sin mostrar nombres, IDs ni conte
 
 - 6 documentos en `docs` de la colección `hojas`; los 6 tienen `pid`, `rows` como array y `f` en formato ISO `AAAA-MM-DD`.
 - En esas plantillas se observaron 16 filas de ejercicio y 16 filas de bloque.
-- Se observaron 31 series: 4 con vector `v` de 6 posiciones y 31? No: la distribución observada es 4 series de 6 posiciones y 31 series de 7 posiciones.
+- Se observaron 35 series: 4 con vector `v` de 6 posiciones y 31 con vector de 7 posiciones.
 - Las series están serializadas como objetos con la propiedad `v`; la conversión actual cubre ambos tamaños y conserva los valores cero. No se encontraron filas legacy `c` en estas plantillas actuales; ese formato se cubre mediante pruebas unitarias, no con los datos actuales.
