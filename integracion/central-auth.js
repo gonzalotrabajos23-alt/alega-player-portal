@@ -249,6 +249,10 @@
       async salir() {
         autenticado = false;
         await sb.auth.signOut({ scope: "local" });
+        window.alegaSync = null;
+        window.alegaCentralBridge = null;
+        window.alegaSupabase = null;
+        window.dispatchEvent(new Event("alega:central-logout"));
         overlay.hidden = false;
         mensaje("Sesión cerrada.");
       },
