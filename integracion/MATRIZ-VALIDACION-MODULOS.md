@@ -79,3 +79,12 @@ Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, s
 
 - **Discrepancia confirmada:** `alega-sync.js` conserva el campo `tempo` en cada serie importada desde la plantilla; `central-player-panel.js` lo representa en el detalle del registro. Sin embargo, la función `previsto()` de `index.html` en `main` solo muestra reps, kg, RIR, segundos y descanso. La vista del jugador no muestra actualmente el tempo.
 - No se ha modificado `index.html` ni producción. La matriz y el README dejan esta limitación explícita. Si se decide incluir tempo en la prescripción visible al jugador, deberá implementarse y probarse en un cambio independiente del portal.
+
+## Contraste de las plantillas existentes (consulta de solo lectura)
+
+Snapshot del proyecto conectado el 30-12-2026, sin mostrar nombres, IDs ni contenido de las prescripciones:
+
+- 6 documentos en `docs` de la colección `hojas`; los 6 tienen `pid`, `rows` como array y `f` en formato ISO `AAAA-MM-DD`.
+- En esas plantillas se observaron 16 filas de ejercicio y 16 filas de bloque.
+- Se observaron 31 series: 4 con vector `v` de 6 posiciones y 31? No: la distribución observada es 4 series de 6 posiciones y 31 series de 7 posiciones.
+- Las series están serializadas como objetos con la propiedad `v`; la conversión actual cubre ambos tamaños y conserva los valores cero. No se encontraron filas legacy `c` en estas plantillas actuales; ese formato se cubre mediante pruebas unitarias, no con los datos actuales.
