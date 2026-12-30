@@ -98,8 +98,17 @@
             await new Promise(resolve => setTimeout(resolve, 250));
           }
         }
-        const pidsEncontrados = new Set(nuevas.map(x => String(x?.data?.pid || "")));
+        const hojasPorJugador = new Map();
+        for (const item of nuevas) {
+          const pid = String(item?.data?.pid || "");
+          if (!hojasPorJugador.has(pid)) hojasPorJugador.set(pid, []);
+          hojasPorJugador.get(pid).push(item);
+        }
+        const pidsEncontrados = new Set(hojasPorJugador.keys());
         const pidsFaltantes = [...idsEsperados].filter(pid => !pidsEncontrados.has(pid));
+        const pidsDuplicados = [...hojasPorJugador.entries()]
+          .filter(([pid, items]) => idsEsperados.has(pid) && items.length > 1)
+          .map(([pid]) => pid);
         if (!nuevas.length) {
           estado.textContent = "La asignación terminó, pero el adaptador no confirmó ninguna escritura nueva de hojas. No se ha enviado ninguna tarea a Alega Player.";
           return;
@@ -109,6 +118,10 @@
         const fallos = [];
         for (const item of nuevas) {
           const hoja = item?.data;
+          const pid = String(hoja?.pid || "");
+          // Si una misma asignación produjo más de una hoja nueva para un
+          // jugador, no elegir arbitrariamente ni crear tareas duplicadas.
+          if (pidsDuplicados.includes(pid)) continue;
           if (!hoja || typeof hoja.pid !== "string" || !hoja.pid.trim()) {
             fallos.push("Hoja " + item.id + ": falta el identificador del jugador.");
             continue;
@@ -128,6 +141,7 @@
 
         const avisos = [];
         if (pidsFaltantes.length) avisos.push("No se detectaron hojas para los jugadores: " + pidsFaltantes.join(", ") + ".");
+        if (pidsDuplicados.length) avisos.push("Se detectaron varias hojas nuevas para " + pidsDuplicados.join(", ") + "; no se enviaron para evitar duplicados.");
         if (fallos.length) avisos.push(fallos.join(" | "));
         if (avisos.length) {
           estado.textContent = "Asignación parcial. Enviadas a Alega Player: " + enviadas + "/" + idsEsperados.size + " jugadores seleccionados. " + avisos.join(" ");
