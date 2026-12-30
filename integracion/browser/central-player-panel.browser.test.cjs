@@ -33,7 +33,7 @@ window.alegaCentralBridge={
 
 test("el panel central muestra registros y se actualiza por Realtime en solo lectura",async t=>{
  const server=http.createServer((req,res)=>{
-  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html"});return res.end(fixture)}
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
   if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
   res.writeHead(404);res.end("not found");
  });
@@ -70,7 +70,7 @@ test("el panel central muestra registros y se actualiza por Realtime en solo lec
 
 test("una respuesta de seguimiento que llega después del logout no restaura datos del jugador",async t=>{
  const server=http.createServer((req,res)=>{
-  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html"});return res.end(fixture)}
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
   if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
   res.writeHead(404);res.end("not found");
  });
