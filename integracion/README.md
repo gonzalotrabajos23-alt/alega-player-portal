@@ -109,7 +109,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude. La prueba de navegador incluye tabuladores, saltos CRLF y comillas escapadas.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude. La prueba de navegador incluye tabuladores, saltos CRLF y comillas escapadas. El merge recursivo de `set(data,{merge:true})` está cubierto por pruebas unitarias; no es una operación atómica ante escrituras concurrentes.
 
 ## Enviar una hoja y consultar su ejecución
 
@@ -155,7 +155,7 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 });
 ```
 
-También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})`, `.update(patch)` y `.delete()`. Las actualizaciones parciales implementadas son de primer nivel. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
+También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})`, `.update(patch)` y `.delete()`. `update(patch)` aplica una fusión superficial de primer nivel; `set(data,{merge:true})` realiza la fusión recursiva de mapas anidados descrita arriba. Ninguna de estas operaciones es una transacción atómica de lectura-modificación-escritura frente a escrituras concurrentes. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
 
 El puente implementa la API que utiliza el código original: `db.doc("coleccion/id").get()`, `.set(data)`, `.update(patch)` y `.delete()`. También conserva la semántica de `put(path,data,ok)` y `write(id,data,ok)`: ambas escriben con `set` cuando `data` es verdadero y eliminan el documento cuando es falso. `write(id,...)` apunta a `jugadores/id`.
 
@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-CI verificada para la implementación de integración en el commit `4df1dbf1bcfe06baf489a6f66885a4557abd8333` (run #318): **54 pruebas Node y 6 pruebas de navegador Playwright con Chromium superadas**. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. Estas pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+CI verificada para la implementación de integración en el commit `ce4212a4ce6f562d6eeb42e26823046396434b3b` (run #321): **54 pruebas Node y 6 pruebas de navegador Playwright con Chromium superadas**. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
