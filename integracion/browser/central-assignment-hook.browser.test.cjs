@@ -115,12 +115,15 @@ test("captura la hoja en el momento de la escritura confirmada", async t => {
 });
 
 
-test("no envía tareas si una asignación genera varias hojas nuevas para el mismo jugador", async t => {
+test("bloquea hojas duplicadas de un jugador y espera a los demás seleccionados", async t => {
  const server=http.createServer((req,res)=>{
   if(req.url==="/fixture.html"){
-   res.writeHead(200,{"content-type":"text/html"});
+   res.writeHead(200,{"content-type":"text/html; charset=utf-8"});
    return res.end(`<!doctype html><html><body>
-   <div id="who"><input type="checkbox" value="jugador-1" checked></div>
+   <div id="who">
+    <input type="checkbox" value="jugador-1" checked>
+    <input type="checkbox" value="jugador-2" checked>
+   </div>
    <button id="assign">Asignar</button>
    <script>
    window.sentTasks=[];
@@ -132,6 +135,10 @@ test("no envía tareas si una asignación genera varias hojas nuevas para el mis
       coleccion:"hojas",id,data:{pid:"jugador-1",f:"2026-12-29",name:"Fuerza",rows:[{e:"Sentadilla"}]}
      }}));
     }
+    setTimeout(()=>window.dispatchEvent(new CustomEvent("alega:document-written",{detail:{
+     coleccion:"hojas",id:"hoja-tres",
+     data:{pid:"jugador-2",f:"2026-12-29",name:"Fuerza B",rows:[{e:"Press"}]}
+    }})),100);
    };
    </script>
    <script src="/central-assignment-hook.js"></script>
@@ -153,8 +160,9 @@ test("no envía tareas si una asignación genera varias hojas nuevas para el mis
   sent:window.sentTasks,
   status:document.querySelector("#alega-player-sync-status").textContent
  }));
- assert.equal(result.sent.length,0);
- assert.match(result.status,/0\/1 jugadores seleccionados/);
+ assert.equal(result.sent.length,1);
+ assert.equal(result.sent[0].jugadores[0],"jugador-2");
+ assert.match(result.status,/1\/2 jugadores seleccionados/);
  assert.match(result.status,/jugador-1/);
  assert.deepEqual(errors,[]);
 });
