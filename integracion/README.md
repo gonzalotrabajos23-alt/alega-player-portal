@@ -78,7 +78,7 @@ Con Node.js instalado, desde la raíz del repositorio:
 node --test integracion/*.test.js
 ```
 
-Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. El adaptador también reproduce el merge recursivo de mapas de Firestore en `set(data, {merge:true})`; los arrays se sustituyen completos. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
+Las pruebas usan datos y clientes simulados; no se conectan a Supabase ni modifican datos. `set(data, {merge:true})` y `update(patch)` usan RPC SQL para aplicar las modificaciones en una única sentencia transaccional, evitando la carrera de lectura-modificación-escritura en escrituras concurrentes. El merge recursivo conserva mapas anidados y sustituye arrays completos. La prueba concurrente verifica que dos patches sobre ramas distintas del mismo mapa no se pisan. La misma orden se ejecuta automáticamente en GitHub Actions al actualizar esta rama.
 
 ## Cargar el HTML original sin volver a copiar el código
 
@@ -109,7 +109,7 @@ Orden de carga en el HTML independiente (antes del JavaScript original):
 <!-- A continuación se carga el HTML/JS original del Ordenador Central. -->
 ```
 
-La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude. La prueba de navegador incluye tabuladores, saltos CRLF y comillas escapadas. El merge recursivo de `set(data,{merge:true})` está cubierto por pruebas unitarias; no es una operación atómica ante escrituras concurrentes.
+La clave publicable no es secreta; nunca copiar una clave `service_role`. La sesión se guarda en `sessionStorage`. Tras el acceso, el bootstrap expone `window.alegaSync` y `window.alegaCentralBridge`. La exportación local se proporciona mediante `downloads.save`. La importación de bienestar desde Google Sheets se mantiene compatible mediante una ventana de pegado: copia las columnas A:H de `RPE Alega` en Google Sheets y pégalas cuando el botón original de sincronización lo solicite. El parser TSV conserva las ocho columnas y devuelve el formato que espera `importText`, sin depender del MCP de Claude. La prueba de navegador incluye tabuladores, saltos CRLF y comillas escapadas. El merge recursivo de `set(data,{merge:true})` se ejecuta mediante `alega_docs_set_merge`; `update(patch)` utiliza `alega_docs_update`. Ambas RPC son `SECURITY INVOKER` y las escrituras siguen sujetas a RLS. El SQL está en `integracion/migrations/20261230_atomic_docs_writes.sql`; es una migración propuesta y **no se ha aplicado en Supabase**. Hasta aplicar y validar esta migración en un entorno de desarrollo, no se debe desplegar una versión del adaptador que invoque estas RPC.
 
 ## Enviar una hoja y consultar su ejecución
 
@@ -155,7 +155,7 @@ const parar = db.collection("jugadores").onSnapshot(snap => {
 });
 ```
 
-También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})`, `.update(patch)` y `.delete()`. `update(patch)` aplica una fusión superficial de primer nivel; `set(data,{merge:true})` realiza la fusión recursiva de mapas anidados descrita arriba. Ninguna de estas operaciones es una transacción atómica de lectura-modificación-escritura frente a escrituras concurrentes. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
+También admite `collection(nombre).limit(n).get()` y referencias de documento con `collection(nombre).doc(id).get()`, `.set(data)`, `.set(data,{merge:true})`, `.update(patch)` y `.delete()`. `update(patch)` aplica una fusión superficial de primer nivel; `set(data,{merge:true})` realiza la fusión recursiva de mapas anidados descrita arriba. Las operaciones `.set(data,{merge:true})` y `.update(patch)` delegan la fusión en RPC SQL atómicas. `.set(data)` sin merge sigue siendo una sustitución completa del documento. El snapshot ofrece `docs`, `size`, `empty` y `forEach`, y cada documento ofrece `id`, `exists` y `data()`.
 
 El puente implementa la API que utiliza el código original: `db.doc("coleccion/id").get()`, `.set(data)`, `.update(patch)` y `.delete()`. También conserva la semántica de `put(path,data,ok)` y `write(id,data,ok)`: ambas escriben con `set` cuando `data` es verdadero y eliminan el documento cuando es falso. `write(id,...)` apunta a `jugadores/id`.
 
@@ -228,3 +228,14 @@ Estos avisos no son causados por los adaptadores de esta integración y no se ha
 
 
 El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos en la interfaz. Este comportamiento tiene una prueba Playwright específica.
+
+
+## Escrituras atómicas y migración SQL pendiente
+
+Las escrituras parciales ya no realizan una lectura previa desde JavaScript. El adaptador invoca dos RPC:
+- `alega_docs_set_merge`: upsert con merge recursivo JSONB dentro de una única operación PostgreSQL.
+- `alega_docs_update`: merge superficial JSONB dentro de un único UPDATE, manteniendo la semántica de `update(patch)`.
+
+Ambas funciones son `SECURITY INVOKER`, por lo que las políticas RLS de `public.docs` se aplican al usuario autenticado; no utilizan `service_role`. La migración propuesta está en `integracion/migrations/20261230_atomic_docs_writes.sql`.
+
+**No se ha aplicado esta migración al proyecto Supabase de producción.** Antes de desplegar el adaptador actualizado, debe aplicarse y validarse primero en una rama/entorno de desarrollo, probar dos escrituras simultáneas con el mismo documento y verificar los permisos de un usuario preparador y de un jugador. No ejecutar manualmente en producción sin esa validación y aprobación.
