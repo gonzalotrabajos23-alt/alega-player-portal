@@ -66,6 +66,7 @@ test("admite filas antiguas con c cuando no existe s", () => {
       rir: "2",
       kg: "100",
       segs: "",
+      percent_rm: "",
       rest: "150",
       tempo: ""
     }]
@@ -78,7 +79,7 @@ test("mantiene la conversión de series de siete posiciones usada por Alega Play
     {
       e: "Sentadilla",
       o: "Rango completo",
-      s: [{ v: ["5", "2", "100", "3", "dato auxiliar", "120", "dato legado"] }]
+      s: [{ v: ["5", "2", "100", "3", "80", "120", "3-1-1"] }]
     }
   ]);
 
@@ -91,8 +92,9 @@ test("mantiene la conversión de series de siete posiciones usada por Alega Play
       rir: "2",
       kg: "100",
       segs: "3",
+      percent_rm: "80",
       rest: "120",
-      tempo: "dato legado"
+      tempo: "3-1-1"
     }]
   }]);
 });
