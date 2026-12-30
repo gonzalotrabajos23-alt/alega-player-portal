@@ -1,11 +1,73 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alega Cantabria · Acceso</title>
-<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button[aria-pressed="true"]{background:#d7e3ff;border-color:#8fb0ff;font-weight:700}.panel{border:1px solid #33415f;border-radius:8px;padding:12px;margin:10px 0}.metric{color:#b9c9e8;margin:8px 0}.chart{width:100%;height:auto;display:block;min-height:180px}.chart text{fill:#b9c9e8;font:12px system-ui}.chart line{stroke:#52617d;stroke-width:1}.chart polyline{fill:none;stroke:#8fb0ff;stroke-width:3}.chart circle{fill:#d7e3ff;stroke:#8fb0ff;stroke-width:2}#carga-tabla{width:100%;border-collapse:collapse;margin-top:12px}#carga-tabla th,#carga-tabla td{padding:8px;border-bottom:1px solid #33415f;text-align:left}#carga-tabla th{color:#b9c9e8}#carga-ejercicio{max-width:100%;min-width:220px}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Alega Cantabria · Acceso</title>
+<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button[aria-pressed="true"]{background:#d7e3ff;border-color:#8fb0ff;font-weight:700}.panel{border:1px solid #33415f;border-radius:8px;padding:12px;margin:10px 0}.metric{color:#b9c9e8;margin:8px 0}.chart{width:100%;height:auto;display:block;min-height:180px}.chart text{fill:#b9c9e8;font:12px system-ui}.chart line{stroke:#52617d;stroke-width:1}.chart polyline{fill:none;stroke:#8fb0ff;stroke-width:3}.chart circle{fill:#d7e3ff;stroke:#8fb0ff;stroke-width:2}#carga-tabla{width:100%;border-collapse:collapse;margin-top:12px}#carga-tabla th,#carga-tabla td{padding:8px;border-bottom:1px solid #33415f;text-align:left}#carga-tabla th{color:#b9c9e8}#carga-ejercicio{max-width:100%;min-width:220px}.reg-filtros{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px;align-items:end;background:#151e2e;border:1px solid #33415f;border-radius:12px;padding:12px;margin:10px 0}
+.reg-filtros label{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.reg-filtros input,.reg-filtros select{width:100%;min-width:0;box-sizing:border-box}
+.reg-filtros input[aria-invalid="true"]{border:2px solid #ef7777;outline:2px solid #ef777733;outline-offset:1px}
+#reg-limpiar{min-height:40px}
+#reg-resumen{color:#b9c9e8;font-size:.9rem;margin:8px 0}
+@media(max-width:620px){.reg-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.reg-filtros{grid-template-columns:1fr}}
+
+/* ===== Rediseño móvil: solo presentación ===== */
+:root{--bg:#0b111c;--card:#151e2e;--line:#27344a;--ink:#eef2f8;--mut:#93a1b8;--ac:#c6f24e;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);line-height:1.45;padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;letter-spacing:-.02em;margin:4px 0 14px}h2{font-size:1.15rem}h3{font-size:1.05rem;margin:22px 0 6px}a{color:var(--ac)}
+input,select,textarea,button{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0f1727;color:var(--ink);box-sizing:border-box}
+input[type=checkbox]{min-height:22px;width:22px;vertical-align:middle}
+button{background:var(--ac);color:#10180a;border:0;font-weight:700;padding:0 18px;touch-action:manipulation}
+#login,#cambio{background:var(--card);border-radius:20px;padding:18px;margin-top:8vh}#login input,#cambio input,#login button,#cambio button{width:100%;margin:6px 0}
+#msg{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:732px;margin:auto;background:#eef2f8;color:#0b111c;padding:12px 16px;border-radius:14px;z-index:6;box-shadow:0 8px 24px #0008}#msg:empty,#msg.oculto{display:none}
+#jugador>.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:#101828;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:5}
+#jugador>.tabs button,#filtros button{flex:1;margin:0;background:transparent;color:var(--mut)}
+#jugador>.tabs button[aria-pressed=true],#filtros button[aria-pressed=true]{background:var(--line);color:var(--ac)}
+#filtros{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:16px;overflow-x:auto}#filtros button{font-size:14px;min-height:42px;padding:0 8px;white-space:nowrap}
+#mis>details,#reg>details,.panel,.j{background:var(--card);border:0;border-radius:18px;padding:12px 14px;margin:12px 0}
+#mis summary,#reg summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+#mis summary::after{content:attr(data-chip);margin-left:auto;font-size:.72rem;padding:4px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+details[data-g=hecha]>summary::after{background:#1f5c3d}details[data-g=no]>summary::after{background:#6b2b2b}
+.s{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#0f1727;border-radius:14px;padding:10px;margin:8px 0}
+.s small{grid-column:1/-1;color:var(--mut)}.s br{display:none}.s input,.s input.mo{width:100%;margin:0;text-align:center;background:var(--card)}.s select,.s input.mo{grid-column:1/-1;margin:0}
+#mis textarea{width:100%;padding:12px;margin:6px 0}#mis details>button{width:100%;margin:6px 0}#mis details>button~button{background:var(--line);color:var(--ink)}
+#mis img{width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#000}.exercise-video{margin:8px 0}.exercise-video iframe,.exercise-video video{border-radius:14px}
+#carga-ejercicio{width:100%;min-width:0}.scroll{overflow-x:auto}@media(max-width:520px){.chart text{font-size:22px}.panel{padding:12px 10px}}
+
+/* Vista móvil del preparador: controles apilados y objetivos táctiles */
+#cuentas>select,#cuentas>input[type=date]{display:block;width:100%;margin:8px 0}
+#quien{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#quien label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#quien input[type=checkbox]{flex:0 0 22px;margin:0}
+#asignar,#recargar,#syncbtn,#salir{min-height:48px}
+#reg>details>button,#lista .j>button{min-height:44px}
+#cuentas .panel input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}
+#lista .j{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#lista .j>b,#lista .j>span,#lista .j>br{flex-basis:100%}
+#lista .j>br{display:none}
+#lista .j>input{flex:1 1 100%;width:100%;min-width:0;margin:0}
+#lista .j>button{flex:1 1 calc(50% - 8px);margin:0;padding:0 10px}
+#reg summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer}
+#reg details>button{width:100%;margin-top:10px}
+@media(max-width:520px){
+ body{padding-left:12px;padding-right:12px}
+ #quien{grid-template-columns:1fr}
+ #cuentas .panel{padding:14px 12px}
+ #lista .j>button{flex-basis:100%}
+ #carga-tabla{min-width:560px}
+}
+</style></head><body>
 <h1>Alega Cantabria</h1><p id="msg" role="status"></p>
 <form id="login"><input id="u" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required><input id="p" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required><button>Entrar</button></form>
 <form id="cambio" hidden><p>Elige tu contraseña (12 caracteres o más).</p><input id="n1" type="password" placeholder="Nueva" aria-label="Nueva contraseña" autocomplete="new-password" required><input id="n2" type="password" placeholder="Repítela" aria-label="Repite la contraseña" autocomplete="new-password" required><button>Guardar</button></form>
 <div id="jugador" hidden><h2>Mi seguimiento</h2><nav class="tabs" aria-label="Seguimiento del jugador"><button id="jtab-ent" type="button" aria-pressed="true">Entrenamientos</button><button id="jtab-carga" type="button" aria-pressed="false">Carga</button></nav><section id="jview-ent"><div id="mis"></div></section><section id="jview-carga" hidden><div class="panel"><h3>Evolución de cargas</h3><p>Solo aparecen las series que hayas marcado como realizadas. Puedes consultar cada ejercicio por separado.</p><label>Ejercicio <select id="carga-ejercicio"><option value="">Selecciona un ejercicio</option></select></label><p id="carga-resumen" class="metric" aria-live="polite"></p><h4>Máxima carga registrada por sesión (kg)</h4><svg id="carga-chart" class="chart" viewBox="0 0 720 240" role="img" aria-label="Evolución de la carga máxima por sesión"></svg><p id="carga-chart-empty"></p><div class="scroll"><table id="carga-tabla"><thead><tr><th>Fecha</th><th>Sesión</th><th>Serie</th><th>Kg</th><th>Reps</th><th>RIR</th></tr></thead><tbody></tbody></table></div></div></section></div>
 <div id="cuentas" hidden><h2>Asignar entrenamiento</h2><select id="plan" aria-label="Entrenamiento"></select><input id="fecha" type="date" aria-label="Fecha"><div id="quien"></div><button id="asignar">Asignar</button>
-<h2>Entrenamientos y registros</h2><div id="reg"></div><h2>Cuentas de jugadores</h2><button id="recargar">Actualizar</button><div id="lista"></div><section class="panel"><h2>Sincronizar ordenador central</h2><p>Exporta una copia JSON reciente desde el ordenador central y selecciónala aquí. Se actualizarán el catálogo y las fichas, y también se publicarán en «Sesiones» los entrenamientos que hayas asignado allí. No se borrarán registros ni se modificarán cuentas o respuestas de jugadores.</p><input id="syncfile" type="file" accept=".json,application/json"><button id="syncbtn" type="button">Importar copia JSON</button><p id="syncstatus" aria-live="polite"></p></section></div>
+<h2>Entrenamientos y registros</h2>
+<div id="reg-filtros" class="reg-filtros" aria-label="Filtros de entrenamientos">
+ <label>Jugador<select id="reg-jugador" aria-label="Filtrar por jugador"><option value="">Todos los jugadores</option></select></label>
+ <label>Desde<input id="reg-desde" type="date" aria-label="Fecha desde" aria-describedby="reg-resumen"></label>
+ <label>Hasta<input id="reg-hasta" type="date" aria-label="Fecha hasta" aria-describedby="reg-resumen"></label>
+ <label>Estado<select id="reg-estado" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="no_realizada">No realizadas</option><option value="cancelada">Canceladas</option></select></label>
+ <button id="reg-limpiar" type="button">Limpiar filtros</button>
+</div>
+<p id="reg-resumen" aria-live="polite"></p><div id="reg"></div><h2>Cuentas de jugadores</h2><button id="recargar">Actualizar</button><div id="lista"></div><section class="panel"><h2>Sincronizar ordenador central</h2><p>Exporta una copia JSON reciente desde el ordenador central y selecciónala aquí. Se actualizarán el catálogo y las fichas, y también se publicarán en «Sesiones» los entrenamientos que hayas asignado allí. No se borrarán registros ni se modificarán cuentas o respuestas de jugadores.</p><input id="syncfile" type="file" accept=".json,application/json"><button id="syncbtn" type="button">Importar copia JSON</button><p id="syncstatus" aria-live="polite"></p></section></div>
 <button id="salir" hidden>Salir</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
@@ -63,13 +125,13 @@ const plano=rows=>{
   const raw=Array.isArray(r.s)?r.s:legacy?[{v:legacy.slice(1,7)}]:[];
   const series=raw.filter(x=>x&&typeof x==="object").map(x=>{
    const v=Array.isArray(x.v)?x.v:[];
-   return {reps:v[0]??x.reps??"",rir:v[1]??x.rir??"",kg:v[2]??x.kg??"",segs:v[3]??x.segs??"",rest:v[5]??x.rest??""};
+   return {reps:v[0]??x.reps??"",rir:v[1]??x.rir??"",kg:v[2]??x.kg??"",segs:v[3]??x.segs??"",percent_rm:v[4]??x.percent_rm??"",rest:v[5]??x.rest??"",tempo:v[6]??x.tempo??""};
   });
   out.push({bloque,ejercicio:e.trim(),obs:String(r.o??legacy?.[7]??""),series});
  }
  return out;
 };
-const previsto=x=>[x.reps&&x.reps+" reps",x.kg&&x.kg+" kg",x.rir&&"RIR "+x.rir,x.segs&&x.segs+" s",x.rest&&"descanso "+x.rest].filter(Boolean).join(" · ")||"–";
+const previsto=x=>{const tiene=v=>v!==null&&v!==undefined&&String(v).trim()!=="";return [tiene(x.reps)?x.reps+" reps":null,tiene(x.kg)?x.kg+" kg":null,tiene(x.rir)?"RIR "+x.rir:null,tiene(x.segs)?x.segs+" s":null,tiene(x.percent_rm)?x.percent_rm+" % RM":null,tiene(x.rest)?"descanso "+x.rest:null,tiene(x.tempo)?"tempo "+x.tempo:null].filter(Boolean).join(" · ")||"–"};
 const leer=(v,max,entero)=>{v=v.trim().replace(",",".");if(!v)return "";const n=Number(v);return /^\d{1,3}(\.\d{1,2})?$/.test(v)&&n<=max&&(!entero||Number.isInteger(n))?v:null};
 const estados={completada:"completado",en_curso:"en curso",no_realizada:"no realizado"};
 
@@ -157,11 +219,28 @@ async function panel(){
    say("Asignado a "+ids.length+" jugadores.");
   }catch(e){try{await panel()}catch{}say("Resultado incierto. Puedes reintentar la misma asignación: el sistema evitará duplicarla.")}
   finally{boton.disabled=false}};
- t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
+ t.data.forEach(a=>{const g=r.data.find(x=>x.tarea_id===a.id),d=el("details","",R);d.dataset.jugador=a.jugador_id;d.dataset.fecha=a.fecha||"";d.dataset.estado=a.cancelada?"cancelada":g?.estado||"pendiente";el("summary",a.fecha+" · "+nombre(a.jugador_id)+" · "+a.nombre+" · "+(a.cancelada?"cancelado":g?.estado||"pendiente"),d);
   if(g&&!g.plan){el("p","Registro anterior sin prescripción guardada.",d);(g.series||[]).forEach(x=>el("div",(x.ejercicio||"Ejercicio")+" S"+x.serie+": "+(x.realizado===false?"no hecha: "+x.motivo:previsto(x)),d))}
   else (g?.plan||a.ejercicios).forEach((e,i)=>{el("b",e.ejercicio,d);e.series.forEach((s,k)=>{const x=g?.series.find(z=>z.orden===i&&z.serie===k+1);el("div","S"+(k+1)+" previsto: "+previsto(s)+" | real: "+(!x||x.realizado===null?"pendiente":x.realizado===false?"no hecha: "+x.motivo:"hecha, "+previsto(x)),d)})});
   for(const [n,v] of [["Comentario",g?.comentario],["Molestias",g?.molestias],["Motivo",g?.motivo]])if(v)el("p",n+": "+v,d);
   if(!a.cancelada)el("button","Cancelar",d).onclick=async(ev)=>{const boton=ev.currentTarget;if(!confirm("¿Cancelar el entrenamiento de "+nombre(a.jugador_id)+" del "+a.fecha+"? No se podrá reactivar."+(g?" Ya tiene un registro: el jugador no podrá seguir corrigiéndolo después de cancelar.":"")))return;if(boton.disabled)return;boton.disabled=true;try{const q=await sb.from("tareas").update({cancelada:true}).eq("id",a.id).select("id").maybeSingle();if(q.error||!q.data){boton.disabled=false;say("No se ha podido confirmar la cancelación. Actualiza el panel antes de volver a intentarlo.");return}if(!await panel()){say("Cancelación guardada, pero no se pudo actualizar el panel. Pulsa «Actualizar».");return}say("Entrenamiento cancelado.")}catch(e){boton.disabled=false;say("Resultado incierto. Actualiza el panel para comprobar si se canceló antes de volver a intentarlo.")}}})
+ const fj=$("reg-jugador"),fd=$("reg-desde"),fh=$("reg-hasta"),fe=$("reg-estado"),fr=$("reg-resumen");
+ const prev={jugador:fj.value,desde:fd.value,hasta:fh.value,estado:fe.value};
+ fj.textContent="";const all=el("option","Todos los jugadores",fj);all.value="";
+ f.data.slice().sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||""),"es")).forEach(j=>{const o=el("option",j.nom||j.id,fj);o.value=j.id});
+ fj.value=prev.jugador;fd.value=prev.desde;fh.value=prev.hasta;fe.value=prev.estado;
+ const aplicarFiltros=()=>{
+  const jugador=fj.value,desde=fd.value,hasta=fh.value,estado=fe.value;
+  const items=[...R.querySelectorAll(":scope>details")];
+  const rangoInvalido=!!(desde&&hasta&&desde>hasta);fd.setAttribute("aria-invalid",rangoInvalido?"true":"false");fh.setAttribute("aria-invalid",rangoInvalido?"true":"false");
+  if(rangoInvalido){items.forEach(d=>d.hidden=true);fr.textContent="Rango de fechas no válido: «Desde» debe ser anterior o igual a «Hasta».";return}
+  let visibles=0;const resumen={pendiente:0,en_curso:0,completada:0,no_realizada:0,cancelada:0};
+  items.forEach(d=>{const ok=(!jugador||d.dataset.jugador===jugador)&&(!desde||d.dataset.fecha>=desde)&&(!hasta||d.dataset.fecha<=hasta)&&(!estado||d.dataset.estado===estado);d.hidden=!ok;if(ok){visibles++;if(Object.prototype.hasOwnProperty.call(resumen,d.dataset.estado))resumen[d.dataset.estado]++}});
+  fr.textContent="Mostrando "+visibles+" de "+items.length+" entrenamientos · Pendientes: "+resumen.pendiente+" · En curso: "+resumen.en_curso+" · Completadas: "+resumen.completada+" · No realizadas: "+resumen.no_realizada+" · Canceladas: "+resumen.cancelada+".";
+ };
+ [fj,fd,fh,fe].forEach(x=>x.onchange=aplicarFiltros);
+ $("reg-limpiar").onclick=()=>{fj.value="";fd.value="";fh.value="";fe.value="";aplicarFiltros()};
+ aplicarFiltros();
  return true;
 }
 
@@ -245,6 +324,22 @@ $("cambio").onsubmit=async e=>{e.preventDefault();const password=$("n1").value;i
  catch(x){say(x.message+" Si no puedes entrar, avisa a tu preparador.")}};
 $("salir").onclick=()=>salir();$("recargar").onclick=()=>{say("");entrar()};
 entrar().catch(()=>say("Sin conexión. Recarga la página."));
+</script>
+<script>
+// Capa visual: lee lo que ya pinta la aplicación. No consulta ni escribe datos.
+(()=>{const mis=$("mis"),barra=document.createElement("div"),vacio=document.createElement("p");let vista="pend";
+barra.id="filtros";vacio.id="vacio";vacio.textContent="No hay sesiones en este apartado.";
+[["pend","Pendientes"],["hecha","Completadas"],["no","Sin hacer"],["todas","Todas"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=t;b.onclick=()=>{vista=v;pintar()};barra.append(b)});
+mis.before(barra);mis.after(vacio);
+const grupoEstadoMovil=estado=>["completado","completada"].includes(estado)?"hecha":["cancelado","no realizado","no_realizada"].includes(estado)?"no":"pend";
+function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
+ L.forEach(d=>{const s=d.querySelector("summary"),p=s.textContent.split(" · "),fin=["cerrado","caducado"].includes(p.at(-1))?p.pop():"",e=p.at(-1);
+  const g=fin==="caducado"?"no":grupoEstadoMovil(e);d.dataset.g=g;
+  const chip=fin||e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
+ barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===vista)));
+ barra.hidden=!L.length;vacio.hidden=!L.length||L.some(d=>!d.hidden)}
+new MutationObserver(pintar).observe(mis,{childList:true,subtree:true});pintar();
+let t;const m=$("msg");new MutationObserver(()=>{clearTimeout(t);m.classList.remove("oculto");if(/^(Hola|Guardado)/.test(m.textContent))t=setTimeout(()=>m.classList.add("oculto"),3500)}).observe(m,{childList:true})})();
 </script></body></html>
 <!-- Alega Player: build refresh 2026-12-29 -->
 
