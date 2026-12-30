@@ -36,8 +36,8 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
       ejercicio: "Peso muerto",
       obs: "Controlar la bajada",
       series: [
-        { reps: "4", rir: "2", kg: "80", segs: "", rest: "120", tempo: "" },
-        { reps: "4", rir: "2", kg: "85", segs: "", rest: "120", tempo: "" }
+        { reps: "4", rir: "2", kg: "80", segs: "", percent_rm: "", rest: "120", tempo: "" },
+        { reps: "4", rir: "2", kg: "85", segs: "", percent_rm: "", rest: "120", tempo: "" }
       ]
     },
     {
@@ -45,7 +45,7 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
       ejercicio: "Peso muerto rumano",
       obs: "",
       series: [
-        { reps: "3", rir: "", kg: "43", segs: " tempo ", rest: "90", tempo: "" }
+        { reps: "3", rir: "", kg: "43", segs: " tempo ", percent_rm: "", rest: "90", tempo: "" }
       ]
     }
   ]);
