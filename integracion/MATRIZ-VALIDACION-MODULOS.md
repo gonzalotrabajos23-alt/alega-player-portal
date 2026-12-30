@@ -42,7 +42,9 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 - **Superado:** CI automatizada superada en el commit `368e8042ae8fb6c1b414cf8a77dbcc4fbd8ce28f` de la rama limpia `integration/central-clean` (run #348): 55 pruebas Node y 6 pruebas de navegador Playwright con Chromium; incluye bloqueo del cargador en los dominios del portal, merge recursivo Firestore, seguridad del servidor local y autorización/cancelación de tareas.
 - **Superado (automatizado):** el panel descarta una respuesta de seguimiento que llega después del cierre de sesión; la prueba Playwright comprueba que no reaparecen datos del jugador.
 - **Pendiente:** validación manual de lectura y escritura de los módulos secundarios enumerados arriba.
-- **Pendiente:** concurrencia, asignación múltiple, reintentos y cancelaciones en escenarios controlados.
+- **Superado (automatizado con RPC simulada):** dos escrituras concurrentes `set(...,{merge:true})` conservan ambos cambios; `update(patch)` no realiza lectura previa. La migración SQL que implementa estas RPC está preparada, pero todavía no está aplicada.
+- **Pendiente (entorno Supabase de desarrollo):** aplicar la migración, comprobar atomicidad real bajo concurrencia y verificar permisos RLS con cuentas de preparador y jugador.
+- **Pendiente:** asignación múltiple, reintentos y cancelaciones en escenarios controlados.
 - **Bloqueo de seguridad resuelto en código, pendiente de despliegue aislado:** el cargador ahora bloquea la ejecución si comparte origen con Alega Player y mantiene la sesión del ordenador central en un origen distinto. La configuración pública de Supabase queda embebida y contrastada con `index.html`; no se usa `service_role`. No alojar el cargador en el dominio del portal.
 - **Limitación conocida:** Google Sheets se importa mediante copia/pegado TSV de las columnas A:H; el MCP de Claude no está disponible en el portal independiente.
 
