@@ -79,3 +79,20 @@ test("los filtros móviles clasifican todos los estados del registro", () => {
   assert.equal(grupoEstadoMovil("no_realizada"), "no");
   assert.equal(grupoEstadoMovil("cancelado"), "no");
 });
+
+test("el filtro del preparador normaliza los estados persistidos", () => {
+  const start = html.indexOf("function estadoFiltro(");
+  const end = html.indexOf("\\n", start);
+  assert.ok(start >= 0 && end > start, "no se encontró el normalizador de estados");
+  const estadoFiltro = new Function(html.slice(start, end) + ";return estadoFiltro;")();
+  assert.equal(estadoFiltro("completado"), "completada");
+  assert.equal(estadoFiltro("completada"), "completada");
+  assert.equal(estadoFiltro("no realizado"), "no_realizada");
+  assert.equal(estadoFiltro("no_realizada"), "no_realizada");
+  assert.equal(estadoFiltro("en curso"), "en_curso");
+  assert.equal(estadoFiltro("en_curso"), "en_curso");
+  assert.equal(estadoFiltro("cancelado"), "cancelada");
+  assert.equal(estadoFiltro("cancelada"), "cancelada");
+  assert.equal(estadoFiltro("pendiente"), "pendiente");
+  assert.equal(estadoFiltro(null), "pendiente");
+});
