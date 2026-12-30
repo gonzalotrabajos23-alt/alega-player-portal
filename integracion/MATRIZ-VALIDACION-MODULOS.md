@@ -114,7 +114,7 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - La prueba Playwright `central-session-guard.browser.test.cjs` confirma que se destruyen el estado de memoria y el DOM del documento previo.
 - La prueba `central-auth.browser.test.cjs` confirma el rechazo de `signOut` sin reinicio, la reconstrucción tras cierre correcto, el retorno a login tras `SIGNED_OUT` y que una respuesta tardía de perfil no puede restaurar una sesión anterior.
 
-- CI push `52784586972`, commit `55cf07b24c2d8c02eb39cda2b54cb0bb5a46f9b6`: **64 pruebas Node y 13 pruebas Playwright Chromium**, todas superadas; incluye la prueba del guard de sesión y los escenarios de logout/revocación.
+- CI push `52785964018`, commit `b6140638cc801b806f4d0f2f6d65f5b4659c9fca`: **64 pruebas Node y 13 pruebas Playwright Chromium**, todas superadas; incluye la prueba del guard de sesión y los escenarios de logout/revocación.
 
 ## Campos de prescripción no reflejados completamente en Alega Player
 
