@@ -52,9 +52,17 @@ test("el conversor conserva el tempo de las prescripciones actuales", () => {
     { e: "Sentadilla", s: [{ v: ["5", "2", "80", "", "", "90", "3-1-1"] }] }
   ]);
   assert.equal(actual[0].series[0].tempo, "3-1-1");
+  assert.equal(actual[0].series[0].percent_rm, "75");
+  assert.match(previsto(actual[0].series[0]), /75 % RM/);
   assert.match(previsto(actual[0].series[0]), /tempo 3-1-1/);
 
-  const legacy = plano([{ c: ["Peso muerto", "5", "2", "100", "", "", "120", "Notas"] }]);
+  const cero = plano([
+    { e: "Salto", s: [{ v: [0, 0, 0, 0, 0, 0, 0] }] }
+  ]);
+  assert.equal(previsto(cero[0].series[0]), "0 reps · 0 kg · RIR 0 · 0 s · 0 % RM · descanso 0 · tempo 0");
+
+  const legacy = plano([{ c: ["Peso muerto", "5", "2", "100", "", "70", "120", "Notas"] }]);
+  assert.equal(legacy[0].series[0].percent_rm, "70");
   assert.equal(legacy[0].series[0].tempo, "");
 });
 
