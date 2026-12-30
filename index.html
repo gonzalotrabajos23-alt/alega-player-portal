@@ -1,5 +1,28 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alega Cantabria · Acceso</title>
-<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button[aria-pressed="true"]{background:#d7e3ff;border-color:#8fb0ff;font-weight:700}.panel{border:1px solid #33415f;border-radius:8px;padding:12px;margin:10px 0}.metric{color:#b9c9e8;margin:8px 0}.chart{width:100%;height:auto;display:block;min-height:180px}.chart text{fill:#b9c9e8;font:12px system-ui}.chart line{stroke:#52617d;stroke-width:1}.chart polyline{fill:none;stroke:#8fb0ff;stroke-width:3}.chart circle{fill:#d7e3ff;stroke:#8fb0ff;stroke-width:2}#carga-tabla{width:100%;border-collapse:collapse;margin-top:12px}#carga-tabla th,#carga-tabla td{padding:8px;border-bottom:1px solid #33415f;text-align:left}#carga-tabla th{color:#b9c9e8}#carga-ejercicio{max-width:100%;min-width:220px}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Alega Cantabria · Acceso</title>
+<style>body{font:16px system-ui;background:#0f1626;color:#e8edf7;max-width:760px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 4px 4px 0;border-radius:6px;border:1px solid #33415f}button{background:#8fb0ff;color:#0f1626;cursor:pointer}button:disabled{opacity:.5}details{border:1px solid #33415f;border-radius:8px;padding:8px;margin:8px 0}textarea{display:block;width:100%;box-sizing:border-box}.s input{width:64px}.s input.mo{width:100%;box-sizing:border-box}[hidden]{display:none!important}img{max-width:100%;max-height:220px;display:block}a{color:#8fb0ff}.j{border-top:1px solid #33415f;padding:10px 0}[hidden]{display:none}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button[aria-pressed="true"]{background:#d7e3ff;border-color:#8fb0ff;font-weight:700}.panel{border:1px solid #33415f;border-radius:8px;padding:12px;margin:10px 0}.metric{color:#b9c9e8;margin:8px 0}.chart{width:100%;height:auto;display:block;min-height:180px}.chart text{fill:#b9c9e8;font:12px system-ui}.chart line{stroke:#52617d;stroke-width:1}.chart polyline{fill:none;stroke:#8fb0ff;stroke-width:3}.chart circle{fill:#d7e3ff;stroke:#8fb0ff;stroke-width:2}#carga-tabla{width:100%;border-collapse:collapse;margin-top:12px}#carga-tabla th,#carga-tabla td{padding:8px;border-bottom:1px solid #33415f;text-align:left}#carga-tabla th{color:#b9c9e8}#carga-ejercicio{max-width:100%;min-width:220px}
+/* ===== Rediseño móvil: solo presentación ===== */
+:root{--bg:#0b111c;--card:#151e2e;--line:#27344a;--ink:#eef2f8;--mut:#93a1b8;--ac:#c6f24e;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);line-height:1.45;padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;letter-spacing:-.02em;margin:4px 0 14px}h2{font-size:1.15rem}h3{font-size:1.05rem;margin:22px 0 6px}a{color:var(--ac)}
+input,select,textarea,button{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0f1727;color:var(--ink);box-sizing:border-box}
+input[type=checkbox]{min-height:22px;width:22px;vertical-align:middle}
+button{background:var(--ac);color:#10180a;border:0;font-weight:700;padding:0 18px;touch-action:manipulation}
+#login,#cambio{background:var(--card);border-radius:20px;padding:18px;margin-top:8vh}#login input,#cambio input,#login button,#cambio button{width:100%;margin:6px 0}
+#msg{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:732px;margin:auto;background:#eef2f8;color:#0b111c;padding:12px 16px;border-radius:14px;z-index:6;box-shadow:0 8px 24px #0008}#msg:empty,#msg.oculto{display:none}
+#jugador>.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:#101828;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:5}
+#jugador>.tabs button,#filtros button{flex:1;margin:0;background:transparent;color:var(--mut)}
+#jugador>.tabs button[aria-pressed=true],#filtros button[aria-pressed=true]{background:var(--line);color:var(--ac)}
+#filtros{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:16px;overflow-x:auto}#filtros button{font-size:14px;min-height:42px;padding:0 8px;white-space:nowrap}
+#mis>details,#reg>details,.panel,.j{background:var(--card);border:0;border-radius:18px;padding:12px 14px;margin:12px 0}
+#mis summary,#reg summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+#mis summary::after{content:attr(data-chip);margin-left:auto;font-size:.72rem;padding:4px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+details[data-g=hecha]>summary::after{background:#1f5c3d}details[data-g=no]>summary::after{background:#6b2b2b}
+.s{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#0f1727;border-radius:14px;padding:10px;margin:8px 0}
+.s small{grid-column:1/-1;color:var(--mut)}.s br{display:none}.s input,.s input.mo{width:100%;margin:0;text-align:center;background:var(--card)}.s select,.s input.mo{grid-column:1/-1;margin:0}
+#mis textarea{width:100%;padding:12px;margin:6px 0}#mis details>button{width:100%;margin:6px 0}#mis details>button~button{background:var(--line);color:var(--ink)}
+#mis img{width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#000}.exercise-video{margin:8px 0}.exercise-video iframe,.exercise-video video{border-radius:14px}
+#carga-ejercicio{width:100%;min-width:0}.scroll{overflow-x:auto}@media(max-width:520px){.chart text{font-size:22px}.panel{padding:12px 10px}}
+</style></head><body>
 <h1>Alega Cantabria</h1><p id="msg" role="status"></p>
 <form id="login"><input id="u" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required><input id="p" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required><button>Entrar</button></form>
 <form id="cambio" hidden><p>Elige tu contraseña (12 caracteres o más).</p><input id="n1" type="password" placeholder="Nueva" aria-label="Nueva contraseña" autocomplete="new-password" required><input id="n2" type="password" placeholder="Repítela" aria-label="Repite la contraseña" autocomplete="new-password" required><button>Guardar</button></form>
@@ -245,6 +268,21 @@ $("cambio").onsubmit=async e=>{e.preventDefault();const password=$("n1").value;i
  catch(x){say(x.message+" Si no puedes entrar, avisa a tu preparador.")}};
 $("salir").onclick=()=>salir();$("recargar").onclick=()=>{say("");entrar()};
 entrar().catch(()=>say("Sin conexión. Recarga la página."));
+</script>
+<script>
+// Capa visual: lee lo que ya pinta la aplicación. No consulta ni escribe datos.
+(()=>{const mis=$("mis"),barra=document.createElement("div"),vacio=document.createElement("p");let vista="pend";
+barra.id="filtros";vacio.id="vacio";vacio.textContent="No hay sesiones en este apartado.";
+[["pend","Pendientes"],["hecha","Completadas"],["no","Sin hacer"],["todas","Todas"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=t;b.onclick=()=>{vista=v;pintar()};barra.append(b)});
+mis.before(barra);mis.after(vacio);
+function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
+ L.forEach(d=>{const s=d.querySelector("summary"),p=s.textContent.split(" · "),fin=["cerrado","caducado"].includes(p.at(-1))?p.pop():"",e=p.at(-1);
+  const g=e==="completado"?"hecha":e==="cancelado"||e==="no realizado"||fin==="caducado"?"no":"pend";d.dataset.g=g;
+  const chip=fin==="caducado"&&e!=="cancelado"?"caducado":e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
+ barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===vista)));
+ barra.hidden=!L.length;vacio.hidden=!L.length||L.some(d=>!d.hidden)}
+new MutationObserver(pintar).observe(mis,{childList:true,subtree:true});pintar();
+let t;const m=$("msg");new MutationObserver(()=>{clearTimeout(t);m.classList.remove("oculto");if(/^(Hola|Guardado)/.test(m.textContent))t=setTimeout(()=>m.classList.add("oculto"),3500)}).observe(m,{childList:true})})();
 </script></body></html>
 <!-- Alega Player: build refresh 2026-12-29 -->
 
