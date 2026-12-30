@@ -340,3 +340,28 @@ test("get() recupera colecciones completas aunque superen el límite REST de 1.0
   assert.equal(snap.docs.at(-1).id, "p1204");
   assert.deepEqual(sb._calls.map(call => call.range), [[0, 999], [1000, 1999]]);
 });
+
+
+test("doc(id).set con merge conserva campos anidados y sustituye arrays", async () => {
+  const sb = fakeWriteSupabase();
+  const db = window.AlegaDbCompat.crear(sb);
+  const ref = db.collection("jugadores").doc("j-nested-merge");
+
+  await ref.set({
+    nom: "Jugador",
+    seguimiento: { fuerza: { sentadilla: 100, banca: 70 }, salto: 45 },
+    etiquetas: ["A", "B"]
+  });
+  await ref.set({
+    seguimiento: { fuerza: { sentadilla: 105 } },
+    etiquetas: ["C"]
+  }, { merge: true });
+
+  const data = (await ref.get()).data();
+  assert.equal(data.nom, "Jugador");
+  assert.deepEqual(data.seguimiento, {
+    fuerza: { sentadilla: 105, banca: 70 },
+    salto: 45
+  });
+  assert.deepEqual(data.etiquetas, ["C"]);
+});
