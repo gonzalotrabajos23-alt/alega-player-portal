@@ -8,6 +8,7 @@ create or replace function public.alega_jsonb_deep_merge(p_target jsonb, p_patch
 returns jsonb
 language plpgsql
 immutable
+security invoker
 set search_path = ''
 as $$
 declare
@@ -43,6 +44,7 @@ create or replace function public.alega_docs_set_merge(
 )
 returns public.docs
 language plpgsql
+security invoker
 set search_path = ''
 as $$
 declare
@@ -71,6 +73,7 @@ create or replace function public.alega_docs_update(
 )
 returns public.docs
 language plpgsql
+security invoker
 set search_path = ''
 as $$
 declare
