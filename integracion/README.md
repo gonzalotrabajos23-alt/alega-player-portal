@@ -200,7 +200,7 @@ La conversión de filas se ha contrastado con el conversor que utiliza actualmen
 - Las pruebas cubren plantillas actuales y filas antiguas con `c`.
 - **Limitación de presentación detectada al contrastar con `index.html` de `main`:** el adaptador conserva `tempo` en el JSONB de la tarea y el panel del preparador lo representa, pero la vista actual del jugador no lo incluye en su función `previsto()`. Por tanto, no afirmar que el tempo se muestra al jugador hasta que se implemente y valide ese cambio en una versión separada del portal.
 
-La verificación del contrato de datos se complementa ahora con la prueba funcional manual del HTML original: se asignó una tarea a una ficha ficticia, se comprobó la prescripción en el portal de jugador y se verificó el retorno de la ejecución al panel del preparador.
+**Validación funcional real pendiente:** las pruebas Node y Playwright de esta rama usan fixtures y clientes Supabase simulados. Todavía no se ha ejecutado el Artifact HTML auténtico de Claude con una cuenta de preparador y una ficha ficticia para completar el recorrido asignación → portal del jugador → registro de ejecución → panel del preparador. No considerar ese flujo end-to-end validado hasta realizarlo.
 
 
 ## Cierre de sesión y destrucción del estado del ordenador central
@@ -248,4 +248,4 @@ Las escrituras parciales ya no realizan una lectura previa desde JavaScript. El 
 
 Ambas funciones son `SECURITY INVOKER`, por lo que las políticas RLS de `public.docs` se aplican al usuario autenticado; no utilizan `service_role`. La migración propuesta está en `integracion/migrations/20261230_atomic_docs_writes.sql`.
 
-**No se ha aplicado esta migración al proyecto Supabase de producción.** Antes de desplegar el adaptador actualizado, debe aplicarse y validarse primero en una rama/entorno de desarrollo, probar dos escrituras simultáneas con el mismo documento y verificar los permisos de un usuario preparador y de un jugador. No ejecutar manualmente en producción sin esa validación y aprobación.
+**No se ha aplicado esta migración al proyecto Supabase de producción.** La revisión estática del HTML original no encontró llamadas a `set(...,{merge:true})` ni a `update(patch)`: las operaciones observadas usan `put()`/`write()` y `delete()`. Por tanto, las RPC no son requisito para los flujos actualmente observados del Artifact; sí lo serán si se habilita cualquier módulo que invoque esas dos operaciones. Antes de habilitarlas, deben probarse en una rama/entorno de desarrollo, incluyendo escrituras simultáneas sobre el mismo documento y permisos de preparador y jugador. No aplicar la migración en producción sin esa validación y aprobación.
