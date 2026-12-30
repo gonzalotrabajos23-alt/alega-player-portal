@@ -95,6 +95,8 @@ test("el filtro del preparador normaliza los estados persistidos", () => {
   assert.equal(estadoFiltro("cancelada"), "cancelada");
   assert.equal(estadoFiltro("pendiente"), "pendiente");
   assert.equal(estadoFiltro(null), "pendiente");
+  assert.equal(estadoFiltro("  COMPLETADO "), "completada");
+  assert.equal(estadoFiltro("constructor"), "constructor");
 });
 
 test("los filtros móviles no dependen del texto visible del entrenamiento", () => {
