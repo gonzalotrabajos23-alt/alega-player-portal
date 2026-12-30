@@ -154,7 +154,7 @@ test("no envía tareas si una asignación genera varias hojas nuevas para el mis
   status:document.querySelector("#alega-player-sync-status").textContent
  }));
  assert.equal(result.sent.length,0);
- assert.match(result.status,/Asignación parcial/);
+ assert.match(result.status,/0\/1 jugadores seleccionados/);
  assert.match(result.status,/jugador-1/);
  assert.deepEqual(errors,[]);
 });
