@@ -247,8 +247,9 @@
     return Object.freeze({
       sb,
       async salir() {
+        const { error: signOutError } = await sb.auth.signOut({ scope: "local" });
+        if (signOutError) throw new Error("No se pudo cerrar sesión: " + signOutError.message);
         autenticado = false;
-        await sb.auth.signOut({ scope: "local" });
         window.alegaSync = null;
         window.alegaCentralBridge = null;
         window.alegaSupabase = null;
