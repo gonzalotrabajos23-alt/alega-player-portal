@@ -17,7 +17,7 @@ No utilizar fichas reales para pruebas destructivas ni borrar históricos. No pr
 | Jugadores | Listado, ficha, sesiones, lesiones, RM y bienestar asociados | Crear y editar una ficha temporal; comprobar persistencia y borrado solo de esa ficha |
 | Ejercicios | Catálogo, categorías, vídeos/fotos y datos de cada ejercicio | Crear, editar y borrar un ejercicio temporal |
 | Hojas y modelos | Listados, apertura de plantilla y detalle de series | Guardar una hoja/modelo temporal y comprobar sustitución completa del documento |
-| Asignación | Selección de jugadores y generación de hojas individuales | Ya probado con ficha ficticia; quedan varios jugadores y reintentos controlados |
+| Asignación | Selección de jugadores y generación de hojas individuales | Automatizado con fixtures: asignación múltiple, hojas duplicadas, jugadores faltantes y reintento parcial. Prueba manual con ficha ficticia y Supabase real pendiente |
 | Sesiones reales | Consulta de registros y estructura de series | Guardar una sesión real de prueba y verificar que no altera la hoja planificada |
 | RM y objetivos | Lectura de marcas y objetivos por jugador | Guardar y volver a leer una marca temporal; confirmar que no afecta a otros jugadores |
 | Lesiones | Lectura de lesiones activas e históricas | Crear/editar/cerrar una lesión ficticia; verificar que la ficha del jugador conserva el resto de campos |
@@ -77,7 +77,7 @@ Comprobación realizada el 30-12-2026 sobre el proyecto actualmente conectado, s
 
 ## Contraste con la vista de jugador en `main`
 
-- **Discrepancia confirmada:** `alega-sync.js` conserva el campo `tempo` en cada serie importada desde la plantilla; `central-player-panel.js` lo representa en el detalle del registro. Sin embargo, la función `previsto()` de `index.html` en `main` solo muestra reps, kg, RIR, segundos y descanso. La vista del jugador no muestra actualmente el tempo.
+- **Discrepancia confirmada en `main`:** `alega-sync.js` conserva `tempo` y `percent_rm`, pero la función `previsto()` de `index.html` en `main` no representa esos dos campos. La rama conjunta `integration/central-mobile-review` añade su visualización en la prescripción del jugador; esta corrección aún no está desplegada ni validada manualmente con una cuenta autenticada.
 - No se ha modificado `index.html` ni producción. La matriz y el README dejan esta limitación explícita. Si se decide incluir tempo en la prescripción visible al jugador, deberá implementarse y probarse en un cambio independiente del portal.
 
 ## Contraste de las plantillas existentes (consulta de solo lectura)
@@ -120,7 +120,7 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 
 - El encabezado original define `v[4]` como `% RM`; ahora se conserva como `percent_rm` en el JSONB de `tareas` y se representa en el panel del preparador.
 - `v[6]` (tempo) también se conserva y se muestra en el panel del preparador.
-- La vista actual del jugador en `index.html` no representa ni `percent_rm` ni `tempo`. La presentación en el portal de jugador queda pendiente en una rama de interfaz separada; no se ha modificado el HTML de producción.
+- En `main`, la vista del jugador no representa `percent_rm` ni `tempo`. La rama conjunta `integration/central-mobile-review` incorpora ambos campos en la prescripción del jugador; sigue pendiente la prueba visual/funcional autenticada y no se ha modificado producción.
 
 ## Inventario de escrituras del HTML original por módulo
 
@@ -149,3 +149,43 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - La revisión del HTML original no encontró llamadas a `set(...,{merge:true})` ni a `update(patch)`. Los módulos observados persisten mediante `put()`/`write()` y `delete()`.
 - Por tanto, las RPC `alega_docs_set_merge` y `alega_docs_update` no son requisito para los flujos actualmente observados. Su migración sigue pendiente y será obligatoria únicamente antes de habilitar código que invoque esas operaciones.
 - No se ha aplicado SQL a producción. La migración requiere validación en un entorno de desarrollo antes de habilitar esas firmas.
+
+## Hallazgos adicionales de auditoría estática del HTML original
+
+La revisión de los módulos de sesiones, fuerza/RM, lesiones y bienestar ha identificado los siguientes puntos. Son hallazgos de lectura de código; no se han reproducido con datos reales ni se ha modificado el HTML original.
+
+### Bienestar / RPE — validación de importación insuficiente
+
+- importText() convierte intensidad con parseInt() y fatigas/minutos con parseFloat(), pero solo rechaza NaN.
+- Por tanto, cadenas parcialmente numéricas como 7abc pueden aceptarse como 7; intensidades decimales pueden truncarse; tampoco se comprueban los rangos esperados de intensidad, fatiga o minutos.
+- La fecha se valida con una expresión regular de formato dd/mm/aaaa, pero no se comprueba que exista en el calendario. Una fecha imposible puede transformarse en un valor ISO inválido.
+- La entrada manual comprueba que fatigas y minutos no estén vacíos, pero no valida por código sus rangos; los atributos min/max de los inputs no bastan porque el guardado se ejecuta mediante onclick y no mediante validación de envío de formulario.
+- Riesgo: registros de bienestar con valores fuera de escala, fechas imposibles o valores truncados pueden incorporarse a la base y contaminar los resúmenes.
+- Acción recomendada: validación estricta de fecha real y conversión numérica completa, con rangos acordados para cada campo. Añadir tests de importación antes de modificar el HTML.
+
+### Fuerza / RM — atribución retrospectiva del peso corporal
+
+- Al guardar el peso corporal, rsv asigna ese peso a todos los tests cuyo campo bw está vacío.
+- La visualización de fuerza relativa también utiliza el peso corporal actual como fallback para tests sin bw.
+- Riesgo: un peso corporal registrado hoy puede atribuirse retrospectivamente a RM antiguos. La evolución de fuerza relativa puede parecer más precisa de lo que realmente permiten los datos y no representar el peso corporal que tenía el jugador en la fecha del test.
+- Acción recomendada: asociar el peso corporal a cada control cuando se realiza; no completar tests históricos con el peso actual. Si no existe peso contemporáneo, mostrar la fuerza relativa como no disponible para ese control.
+
+### Sesiones reales — campos de prescripción no reflejados en la vista de ejecución original
+
+- La conversión fromPlan() construye la ejecución inicial a partir de las series planificadas, pero solo incorpora repeticiones, kg, RIR y segundos.
+- No traslada % RM, descanso ni tempo a la estructura que consume la tabla de ejecución del HTML original.
+- Alcance: esto no demuestra pérdida en el documento de la hoja ni en el adaptador de asignación; identifica que esos campos no forman parte de la vista de ejecución original revisada. La rama conjunta del portal sí trabaja en representar % RM y tempo al jugador.
+- Pendiente de decisión funcional: confirmar si el jugador debe ver también descanso y tempo en el registro de sesión real o si basta con la prescripción previa.
+
+### Estado de validación
+
+- Los tres puntos anteriores son hallazgos estáticos, no pruebas funcionales superadas ni fallos reproducidos en Supabase.
+- No se ha modificado el HTML original, no se han alterado fichas ni históricos y no se han realizado escrituras en Supabase.
+- Antes de corregirlos, acordar el contrato de datos y añadir pruebas de regresión; especialmente, no recalcular fuerza relativa histórica con un peso corporal actual.
+
+### Fuerza relativa — referencias de rendimiento sin trazabilidad
+
+- El HTML presenta umbrales fijos de fuerza relativa en sentadilla (1,00; 1,25; 1,50 y 2,00 × peso corporal) y los asocia a categorías de competición.
+- En el código revisado no se identifica la fuente, población de referencia, protocolo de sentadilla, criterio de validez del RM ni estratificación por sexo/categoría corporal que justifique esas equivalencias.
+- Riesgo: el usuario puede interpretar esas etiquetas como estándares normativos validados para ligas concretas, cuando el HTML no aporta evidencia ni condiciones de comparación.
+- Acción recomendada: retirar la asociación directa a ligas o documentar una fuente y población comparable; si se mantienen, presentarlas explícitamente como referencias internas orientativas, no como baremos científicos ni criterios de selección.
