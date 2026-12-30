@@ -397,3 +397,76 @@ test("las consultas del sincronizador recorren páginas y no truncan colecciones
   assert.equal(jugadores[0].id, "p0000");
   assert.ok(jugadores.some(j => j.id === "p1002"));
 });
+
+
+function fakeCancelStaff({ activo = true, autorizado = true } = {}) {
+  const writes = [];
+  const task = { id: "tarea-1", jugador_id: "jugador-1", nombre: "Fuerza", fecha: "2026-12-30", cancelada: !activo };
+  return {
+    writes,
+    auth: {
+      async getUser() { return { data: { user: { id: "staff-1" } }, error: null }; }
+    },
+    from(table) {
+      if (table === "perfiles") {
+        const q = {
+          select() { return q; },
+          eq() { return q; },
+          async maybeSingle() {
+            return {
+              data: autorizado ? {
+                rol: "preparador", activo: true, debe_cambiar_password: false,
+                recovery_required: false, op_id: null
+              } : {
+                rol: "jugador", activo: true, debe_cambiar_password: false,
+                recovery_required: false, op_id: null
+              },
+              error: null
+            };
+          }
+        };
+        return q;
+      }
+      if (table === "tareas") {
+        const filtros = {};
+        const q = {
+          update(payload) { writes.push(payload); return q; },
+          eq(key, value) { filtros[key] = value; return q; },
+          select() { return q; },
+          async maybeSingle() {
+            if (filtros.id !== task.id || filtros.cancelada !== false || task.cancelada) {
+              return { data: null, error: null };
+            }
+            task.cancelada = true;
+            return { data: { ...task }, error: null };
+          }
+        };
+        return q;
+      }
+      throw new Error("Tabla inesperada: " + table);
+    }
+  };
+}
+
+test("cancelarTarea solo marca como cancelada una tarea activa y confirma el resultado", async () => {
+  const sb = fakeCancelStaff();
+  const api = window.AlegaSync.crear(sb);
+  const result = await api.cancelarTarea("tarea-1");
+  assert.deepEqual(sb.writes, [{ cancelada: true }]);
+  assert.equal(result.id, "tarea-1");
+  assert.equal(result.cancelada, true);
+});
+
+test("cancelarTarea no permite cancelar de nuevo una tarea ya cancelada", async () => {
+  const sb = fakeCancelStaff({ activo: false });
+  const api = window.AlegaSync.crear(sb);
+  await assert.rejects(api.cancelarTarea("tarea-1"), /No se encontró una tarea activa/);
+  assert.deepEqual(sb.writes, [{ cancelada: true }]);
+});
+
+test("cancelarTarea rechaza cuentas que no son preparador antes de escribir", async () => {
+  const sb = fakeCancelStaff({ autorizado: false });
+  const api = window.AlegaSync.crear(sb);
+  await assert.rejects(api.cancelarTarea("tarea-1"), /no tienen permisos de preparador/);
+  assert.deepEqual(sb.writes, []);
+});
