@@ -401,7 +401,8 @@ test("enviarTarea admite asignación múltiple y completa un reintento parcial s
   assert.equal(retry.confirmada, true);
   assert.equal(sb.state.rows.size, 2);
 });
-\nfunction fakePaginatedStaff() {
+
+function fakePaginatedStaff() {
   const datasets = {
     docs: [
       ...Array.from({ length: 1003 }, (_, i) => ({
