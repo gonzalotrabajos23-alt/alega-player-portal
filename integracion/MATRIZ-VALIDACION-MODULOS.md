@@ -113,3 +113,5 @@ Se ha recuperado y revisado el HTML original de la biblioteca de archivos (85.11
 - El cargador carga `central-session-guard.js` junto con los adaptadores. El guard reinicia el iframe solo cuando recibe el evento de cierre de sesión emitido tras un `signOut` correcto o una revocación `SIGNED_OUT`.
 - La prueba Playwright `central-session-guard.browser.test.cjs` confirma que se destruyen el estado de memoria y el DOM del documento previo.
 - La prueba `central-auth.browser.test.cjs` confirma el rechazo de `signOut` sin reinicio, la reconstrucción tras cierre correcto, el retorno a login tras `SIGNED_OUT` y que una respuesta tardía de perfil no puede restaurar una sesión anterior.
+
+- CI push `52784586972`, commit `55cf07b24c2d8c02eb39cda2b54cb0bb5a46f9b6`: **64 pruebas Node y 13 pruebas Playwright Chromium**, todas superadas; incluye la prueba del guard de sesión y los escenarios de logout/revocación.
