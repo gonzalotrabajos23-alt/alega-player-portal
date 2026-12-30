@@ -1,0 +1,211 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "../..");
+const files = {
+  "/integracion/cargar-ordenador-central.html": "cargar-ordenador-central.html",
+  "/integracion/claude-db-read-compat.js": "claude-db-read-compat.js",
+  "/integracion/alega-sync.js": "alega-sync.js",
+  "/integracion/central-player-bridge.js": "central-player-bridge.js",
+  "/integracion/central-auth.js": "central-auth.js",
+  "/integracion/central-assignment-hook.js": "central-assignment-hook.js",
+  "/integracion/central-player-panel.js": "central-player-panel.js"
+};
+const fixture = '<!doctype html><html><head><title>Auth fixture</title></head><body><main>Prueba de autenticación</main><script>(async()=>{try{const db=await window.claude.use("db");await db.doc("hojas/browser-auth-test").set({name:"Guardado de prueba",rows:[]});window.fixtureWriteDone=true;}catch(e){window.fixtureWriteError=e.message;}})();</script></body></html>';
+
+const mockSupabase = `
+window.__writes=[];
+window.__taskRows=[];
+window.supabase={createClient:function(){
+ const user={id:"staff-browser-test"};
+ const profile={rol:"preparador",activo:true,debe_cambiar_password:false,recovery_required:false,op_id:null};
+ const client={
+  auth:{
+   async getSession(){return {data:{session:null},error:null};},
+   async getUser(){return {data:{user},error:null};},
+   async signInWithPassword(){return {data:{user,session:{access_token:"test-token"}},error:null};},
+   async signOut(){return {error:null};}
+  },
+  from:function(table){
+   let row=null,filters={},mode="read";
+   const q={
+    select(){return q;},
+    eq(k,v){filters[k]=v;return q;},
+    order(){return q;},
+    upsert(value){row=value;mode="write";if(table==="docs")window.__writes.push(value);if(table==="tareas")window.__taskRows.push(...(Array.isArray(value)?value:[value]));return q;},
+    async maybeSingle(){
+     if(table==="perfiles")return {data:profile,error:null};
+     if(table==="docs"&&mode==="write")return {data:{coleccion:row.coleccion,id:row.id,updated_at:row.updated_at},error:null};
+     return {data:null,error:null};
+    },
+    then(resolve,reject){const data=table==="tareas"?window.__taskRows.filter(x=>!filters.solicitud_id||x.solicitud_id===filters.solicitud_id):[];return Promise.resolve({data,error:null}).then(resolve,reject);},
+    delete(){mode="delete";return q;}
+   };
+   return q;
+  },
+  channel:function(){const ch={on(){return ch;},subscribe(cb){queueMicrotask(()=>cb("SUBSCRIBED"));return ch;}};return ch;},
+  async removeChannel(){return "ok";}
+ };
+ return client;
+}};
+`;
+
+test("autentica un preparador y ejecuta una escritura mediante el shim original", async t => {
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/index.html"){
+   res.writeHead(200,{"content-type":"text/html; charset=utf-8"});
+   return res.end(fs.readFileSync(path.join(root,"index.html")));
+  }
+  const rel=files[req.url];
+  if(rel){
+   res.writeHead(200,{"content-type":rel.endsWith(".html")?"text/html; charset=utf-8":"application/javascript; charset=utf-8"});
+   return res.end(fs.readFileSync(path.join(root,"integracion",rel)));
+  }
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve));});
+ const page=await browser.newPage();
+ const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.fulfill({status:200,contentType:"application/javascript",body:mockSupabase}));
+ await page.goto("http://127.0.0.1:"+server.address().port+"/integracion/cargar-ordenador-central.html");
+ await page.locator("#htmlFile").setInputFiles({name:"central-auth-fixture.html",mimeType:"text/html",buffer:Buffer.from(fixture)});
+ await page.getByRole("button",{name:"Cargar ordenador central"}).click();
+ const frame=page.frameLocator("#app");
+ await frame.locator("#alega-central-auth").waitFor();
+ await frame.locator('input[name="usuario"]').fill("preparador");
+ await frame.locator('input[name="password"]').fill("password-de-prueba");
+ await frame.locator("#alega-central-auth form").evaluate(form=>form.requestSubmit());
+ await page.waitForFunction(()=>document.querySelector("#app")?.contentWindow?.fixtureWriteDone===true);
+ const result=await page.locator("#app").evaluate(f=>({
+  authenticated:f.contentWindow.AlegaCentralAuthInstance.autenticado,
+  writes:f.contentWindow.__writes,
+  error:f.contentWindow.fixtureWriteError
+ }));
+ assert.equal(result.authenticated,true);
+ assert.equal(result.error,undefined);
+ assert.equal(result.writes.length,1);
+ assert.equal(result.writes[0].coleccion,"hojas");
+ assert.equal(result.writes[0].id,"browser-auth-test");
+ const jsonDownloadPromise=page.waitForEvent("download");
+ await page.locator("#app").evaluate(async f=>{
+  const downloads=await f.contentWindow.claude.use("downloads");
+  downloads.save({filename:"copia-central-test.json",data:'{"ok":true}'});
+ });
+ const jsonDownload=await jsonDownloadPromise;
+ assert.equal(jsonDownload.suggestedFilename(),"copia-central-test.json");
+ const jsonStream=await jsonDownload.createReadStream();
+ let jsonContent="";
+ for await (const chunk of jsonStream) jsonContent+=chunk.toString("utf8");
+ assert.equal(jsonContent,'{"ok":true}');
+ const pdfDownloadPromise=page.waitForEvent("download");
+ await page.locator("#app").evaluate(async f=>{
+  const downloads=await f.contentWindow.claude.use("downloads");
+  downloads.save({filename:"plan-central-test.pdf",data:new f.contentWindow.Blob(["%PDF-test"],{type:"application/pdf"})});
+ });
+ const pdfDownload=await pdfDownloadPromise;
+ assert.equal(pdfDownload.suggestedFilename(),"plan-central-test.pdf");
+ const pdfStream=await pdfDownload.createReadStream();
+ let pdfContent="";
+ for await (const chunk of pdfStream) pdfContent+=chunk.toString("utf8");
+ assert.equal(pdfContent,"%PDF-test");
+ await page.locator("#app").evaluate(f=>{
+  f.contentWindow.__mcpPromise=f.contentWindow.claude.use("mcp").then(mcp=>
+   mcp.callTool("Google Sheets","get_values",{
+    spreadsheetId:"1qHNV9HE6L1FrA_ldLUjV8YILUJwjO9XHypCYtngj_BI",
+    range:"'RPE Alega'!A:H"
+   })
+  );
+ });
+ const importDialog=page.frameLocator("#app").locator("#alega-sheets-import");
+ await importDialog.getByRole("heading",{name:"Importar bienestar desde Google Sheets"}).waitFor();
+ await importDialog.locator("textarea").fill("28/12/2026\tJugador Panel\t7\t6\t5\tSí\tPiernas\t35\n29/12/2026\tJugador Panel\t8\t7\t6\tNo\tGeneral\t40");
+ await importDialog.getByRole("button",{name:"Importar datos"}).evaluate(button=>button.click());
+ const mcpResult=await page.locator("#app").evaluate(async f=>await f.contentWindow.__mcpPromise);
+ const imported=JSON.parse(mcpResult.payload);
+ assert.equal(imported.values.length,2);
+ assert.equal(imported.values[0][0],"28/12/2026");
+ assert.equal(imported.values[0][5],"Sí");
+
+ assert.equal(imported.values[1][7],"40");
+ await page.locator("#app").evaluate(f=>{
+  f.contentWindow.__mcpQuotedPromise=f.contentWindow.claude.use("mcp").then(mcp=>
+   mcp.callTool("Google Sheets","get_values",{
+    spreadsheetId:"1qHNV9HE6L1FrA_ldLUjV8YILUJwjO9XHypCYtngj_BI",
+    range:"'RPE Alega'!A:H"
+   })
+  );
+ });
+ await importDialog.locator("textarea").fill('30/12/2026\t"Jugador ""Panel"""\t9\t4\t3\tSí\tTren inferior\t25\r\n');
+ await importDialog.getByRole("button",{name:"Importar datos"}).evaluate(button=>button.click());
+ const quoted=await page.locator("#app").evaluate(async f=>await f.contentWindow.__mcpQuotedPromise);
+ const quotedValues=JSON.parse(quoted.payload).values;
+ assert.equal(quotedValues.length,1);
+ assert.equal(quotedValues[0][1],'Jugador "Panel"');
+ assert.equal(quotedValues[0][7],"25");
+ await page.locator("#app").evaluate(f=>{
+  const sync=f.contentWindow.alegaSync;
+  f.contentWindow.alegaSync={...sync,obtenerJugadores:async()=>[{id:"jugador-panel",nombre:"Jugador Panel",dorsal:9}]};
+  const bridge=f.contentWindow.alegaCentralBridge;
+  f.contentWindow.alegaCentralBridge={
+   ...bridge,
+   async consultar(){return [{id:"tarea-panel",fecha:"2026-12-29",nombre:"Fuerza panel",ejercicios:[{ejercicio:"Sentadilla"}],registro:{estado:"completada",series:[],comentario:"Integración visible"}}];},
+   async escuchar(){return ()=>{};}
+  };
+ });
+ const panel=page.frameLocator("#app").locator("#alega-player-monitor");
+ await panel.locator("button.launcher").evaluate(button=>button.click());
+ await panel.getByRole("combobox").selectOption("jugador-panel");
+ await panel.getByText("Integración visible").waitFor();
+ const sent=await page.locator("#app").evaluate(async f=>{
+  return await f.contentWindow.alegaCentralBridge.enviarHoja({
+   hoja:{id:"hoja-browser",name:"Fuerza test",rows:[
+    {b:"Coadyuvante"},
+    {e:"Sentadilla",o:"Control",s:[{v:["8","2","80","","","90",""]}]}
+   ]},
+   jugadores:["jugador-prueba"],
+   fecha:"2026-12-29",
+   tipo:"Fuerza"
+  });
+ });
+ assert.equal(sent.confirmada,true);
+ assert.deepEqual(sent.jugadores,["jugador-prueba"]);
+ const tasks=await page.locator("#app").evaluate(f=>f.contentWindow.__taskRows);
+ assert.equal(tasks.length,1);
+ assert.equal(tasks[0].nombre,"Fuerza test");
+ assert.equal(tasks[0].ejercicios[0].ejercicio,"Sentadilla");
+ assert.equal(tasks[0].ejercicios[0].series[0].kg,"80");
+
+ assert.deepEqual(errors,[]);
+
+ // Una cuenta autenticada que no sea preparador no debe acceder al ordenador central.
+ const deniedPage=await browser.newPage();
+ deniedPage.on("pageerror",e=>errors.push(e.message));
+ await deniedPage.route("https://cdn.jsdelivr.net/**",route=>route.fulfill({
+  status:200,contentType:"application/javascript",body:mockSupabase.replace('rol:"preparador"','rol:"jugador"')
+ }));
+ await deniedPage.goto("http://127.0.0.1:"+server.address().port+"/integracion/cargar-ordenador-central.html");
+ await deniedPage.locator("#htmlFile").setInputFiles({name:"central-auth-denied.html",mimeType:"text/html",buffer:Buffer.from(fixture)});
+ await deniedPage.getByRole("button",{name:"Cargar ordenador central"}).click();
+ const deniedFrame=deniedPage.frameLocator("#app");
+ await deniedFrame.locator("#alega-central-auth").waitFor();
+ await deniedFrame.locator('input[name="usuario"]').fill("jugador");
+ await deniedFrame.locator('input[name="password"]').fill("password-de-prueba");
+ await deniedFrame.locator("#alega-central-auth form").evaluate(form=>form.requestSubmit());
+ await deniedFrame.getByText("La cuenta no tiene permisos de preparador o requiere completar una operación.").waitFor();
+ const denied=await deniedPage.locator("#app").evaluate(f=>({
+  authenticated:f.contentWindow.AlegaCentralAuthInstance.autenticado,
+  writes:f.contentWindow.__writes
+ }));
+ assert.equal(denied.authenticated,false);
+ assert.equal(denied.writes.length,0);
+ assert.deepEqual(errors,[]);
+ await deniedPage.close();
+});
