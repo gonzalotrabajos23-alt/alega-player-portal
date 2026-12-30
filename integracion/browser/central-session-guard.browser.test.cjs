@@ -39,8 +39,13 @@ test("el cierre de sesión reconstruye el iframe y elimina el estado en memoria 
 
   await frame.evaluate(el => {
     el.contentWindow.privatePlayerData = { name: "Dato privado de prueba" };
+    const script = el.contentDocument.createElement("script");
+    script.textContent = 'let privateLexicalData = { name: "Binding privado de prueba" };';
+    el.contentDocument.head.append(script);
     el.contentWindow.document.body.dataset.beforeLogout = "true";
   });
+  const lexicalBefore = await frame.evaluate(el => el.contentWindow.eval("typeof privateLexicalData"));
+  assert.equal(lexicalBefore, "object");
   const reload = frame.evaluate(el => new Promise(resolve => {
     el.addEventListener("load", resolve, { once: true });
   }));
@@ -55,4 +60,5 @@ test("el cierre de sesión reconstruye el iframe y elimina el estado en memoria 
   assert.equal(state.privateData, undefined);
   assert.equal(state.oldDom, undefined);
   assert.equal(state.text, "Ordenador central");
+  assert.equal(await frame.evaluate(el => el.contentWindow.eval("typeof privateLexicalData")), "undefined");
 });
