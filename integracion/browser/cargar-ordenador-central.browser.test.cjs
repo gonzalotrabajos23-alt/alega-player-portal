@@ -14,6 +14,7 @@ const stubs = {
   "/integracion/alega-sync.js": 'window.loadOrder=(window.loadOrder||[]).concat("sync");',
   "/integracion/central-player-bridge.js": 'window.loadOrder=(window.loadOrder||[]).concat("bridge");',
   "/integracion/central-auth.js": 'window.loadOrder=(window.loadOrder||[]).concat("auth");window.AlegaCentralAuth={iniciar:function(c){window.centralConfig=c;return {}}};',
+  "/integracion/central-session-guard.js": 'window.loadOrder=(window.loadOrder||[]).concat("session-guard");',
   "/integracion/central-assignment-hook.js": 'window.loadOrder=(window.loadOrder||[]).concat("assignment-hook");',
   "/integracion/central-player-panel.js": 'window.loadOrder=(window.loadOrder||[]).concat("player-panel");'
 };
@@ -62,7 +63,7 @@ test("el cargador abre el HTML seleccionado y ejecuta el bootstrap en el iframe"
     configUrl: f.contentWindow.centralConfig?.url
   }));
   assert.equal(result.ran, true);
-  assert.equal(result.order, "compat,sync,bridge,auth,assignment-hook,player-panel");
+  assert.equal(result.order, "compat,sync,bridge,auth,session-guard,assignment-hook,player-panel");
   assert.match(result.configUrl, /^https:\/\//);
   assert.deepEqual(errors, []);
 });
