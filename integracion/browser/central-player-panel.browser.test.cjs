@@ -194,3 +194,39 @@ test("un error tardío al cargar jugadores no pisa el estado de sesión cerrada"
  assert.doesNotMatch(await panel.locator(".content").innerText(),/error privado de consulta tardía/);
  assert.match(await panel.locator(".hint").innerText(),/Sesión cerrada/);
 });
+
+
+test("errores tardíos de suscripción Realtime no pisan el estado tras logout",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ await page.evaluate(()=>{
+  window.rejectSubscription=null;
+  window.subscriptionError=null;
+  window.alegaCentralBridge.escuchar=(onChange,onError)=>{
+   window.subscriptionError=onError;
+   return new Promise((resolve,reject)=>{window.rejectSubscription=reject});
+  };
+ });
+ const panel=page.locator("#alega-player-monitor");
+ await panel.locator("button.launcher").click();
+ await page.waitForFunction(()=>typeof window.rejectSubscription==="function");
+ await page.evaluate(()=>{
+  window.alegaSync=null;
+  window.alegaCentralBridge=null;
+  window.dispatchEvent(new Event("alega:central-logout"));
+  window.rejectSubscription(new Error("fallo tardío de suscripción"));
+  window.subscriptionError(new Error("fallo tardío del canal"));
+ });
+ await page.waitForTimeout(100);
+ assert.match(await panel.locator(".hint").innerText(),/Sesión cerrada/);
+ assert.doesNotMatch(await panel.locator(".hint").innerText(),/fallo tardío/);
+ assert.match(await panel.locator(".content").innerText(),/Inicia sesión como preparador/);
+});
