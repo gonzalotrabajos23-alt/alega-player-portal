@@ -153,7 +153,7 @@ async function mios(){
   const hoy=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date()),limite=new Date(tarea.fecha+"T12:00:00Z");limite.setUTCDate(limite.getUTCDate()+7);
   const antiguo=!!reg&&!reg.plan,base=()=>Date.parse(reg.completado_en||reg.updated_at||"");
   const cerrado=()=>antiguo||(final()?!(Date.now()<=base()+172800000):hoy>limite.toISOString().slice(0,10));
-  const d=el("details","",M),titulo=()=>tarea.fecha+" · "+tarea.nombre+" · "+(tarea.cancelada?"cancelado":estados[reg?.estado]||"pendiente")+(!tarea.cancelada&&cerrado()?(final()?" · cerrado":" · caducado"):""),sum=el("summary",titulo(),d);
+  const d=el("details","",M);d.dataset.estado=tarea.cancelada?"cancelado":reg?.estado||"pendiente";d.dataset.fin=!tarea.cancelada&&cerrado()?(final()?"cerrado":"caducado"):"";const titulo=()=>tarea.fecha+" · "+tarea.nombre+" · "+(tarea.cancelada?"cancelado":estados[reg?.estado]||"pendiente")+(!tarea.cancelada&&cerrado()?(final()?" · cerrado":" · caducado"):""),sum=el("summary",titulo(),d);
   // Sin plan guardado se muestra solo lo anotado, nunca la prescripción actual
   const anotado=()=>{const g=[];(reg.series||[]).forEach(x=>{const e=g[x.orden]??={bloque:x.bloque,ejercicio:x.ejercicio||"Ejercicio",series:[]};e.series[x.serie-1]={}});return g};
   const ejercicios=antiguo?anotado():reg?.plan||tarea.ejercicios;
@@ -334,7 +334,7 @@ barra.id="filtros";vacio.id="vacio";vacio.textContent="No hay sesiones en este a
 mis.before(barra);mis.after(vacio);
 const grupoEstadoMovil=estado=>["completado","completada"].includes(estado)?"hecha":["cancelado","no realizado","no_realizada"].includes(estado)?"no":"pend";
 function pintar(){const L=[...mis.querySelectorAll(":scope>details")];
- L.forEach(d=>{const s=d.querySelector("summary"),p=s.textContent.split(" · "),fin=["cerrado","caducado"].includes(p.at(-1))?p.pop():"",e=p.at(-1);
+ L.forEach(d=>{const s=d.querySelector("summary"),e=d.dataset.estado||"pendiente",fin=d.dataset.fin||"";
   const g=fin==="caducado"?"no":grupoEstadoMovil(e);d.dataset.g=g;
   const chip=fin||e;if(s.dataset.chip!==chip)s.dataset.chip=chip;d.hidden=vista!=="todas"&&g!==vista});
  barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===vista)));
