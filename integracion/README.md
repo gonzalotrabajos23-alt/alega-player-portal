@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-CI superada en el commit `65b188ffea8385bf125cfec868d5d42183a9fe76` (run push #381): **62 pruebas Node y 7 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. El run #381 incluye cinco comprobaciones estáticas nuevas de la migración SQL: SECURITY INVOKER, allowlist, validación de nulos, upsert atómico y permisos de ejecución. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+CI superada en el commit `30a9527bb18f75f91b14070cd9f50c3d5be7a601` (run push #395): **63 pruebas Node y 8 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. El run #395 incluye cinco comprobaciones estáticas nuevas de la migración SQL: SECURITY INVOKER, allowlist, validación de nulos, upsert atómico y permisos de ejecución; además prueba asignación múltiple con reintento parcial idempotente y evita que una carga de fichas pendiente restaure nombres tras logout. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
@@ -227,7 +227,7 @@ La consulta de Security Advisors del proyecto (29/12/2026) mantiene dos avisos p
 Estos avisos no son causados por los adaptadores de esta integración y no se han cambiado tablas ni políticas durante esta revisión. La aprobación de producción requiere revisar su impacto con el responsable del proyecto.
 
 
-El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos en la interfaz. Este comportamiento tiene una prueba Playwright específica.
+El panel de seguimiento descarta las respuestas asíncronas que llegan después de cambiar de jugador, cerrar el panel o cerrar sesión; también descarta respuestas tardías de la carga del selector de jugadores. Así evita que una consulta iniciada con una sesión anterior vuelva a pintar datos en la interfaz. Este comportamiento tiene una prueba Playwright específica.
 
 
 ## Escrituras atómicas y migración SQL pendiente
