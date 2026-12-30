@@ -54,7 +54,7 @@ test("convierte bloques y ejercicios al formato de tareas", () => {
 test("admite filas antiguas con c cuando no existe s", () => {
   const resultado = sync.convertirFilas([
     { b: "Principal" },
-    { c: ["Sentadilla", "5", "2", "100", "", "", "150", "Sin dolor"] }
+    { c: ["Sentadilla", "5", "2", "100", "", "80", "150", "Sin dolor"] }
   ]);
 
   assert.deepEqual(resultado, [{
@@ -66,7 +66,7 @@ test("admite filas antiguas con c cuando no existe s", () => {
       rir: "2",
       kg: "100",
       segs: "",
-      percent_rm: "",
+      percent_rm: "80",
       rest: "150",
       tempo: ""
     }]
