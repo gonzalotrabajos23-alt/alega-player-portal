@@ -129,3 +129,37 @@ test("una carga de jugadores pendiente no restaura nombres privados después del
  assert.doesNotMatch(selectorText,/Jugador privado/);
  assert.equal(await panel.locator(".panel").evaluate(el=>el.classList.contains("open")),false);
 });
+
+
+test("libera una suscripción Realtime antigua si se cierra y reabre antes de conectar",async t=>{
+ const server=http.createServer((req,res)=>{
+  if(req.url==="/fixture.html"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});return res.end(fixture)}
+  if(req.url==="/central-player-panel.js"){res.writeHead(200,{"content-type":"application/javascript"});return res.end(panelScript)}
+  res.writeHead(404);res.end("not found");
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();await new Promise(resolve=>server.close(resolve))});
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:"+server.address().port+"/fixture.html");
+ await page.evaluate(()=>{
+  window.subscriptionResolvers=[];
+  window.stoppedSubscriptions=[];
+  window.alegaCentralBridge.escuchar=()=>new Promise(resolve=>window.subscriptionResolvers.push(resolve));
+ });
+ const panel=page.locator("#alega-player-monitor");
+ const launcher=panel.locator("button.launcher");
+ await launcher.click();
+ await page.waitForFunction(()=>window.subscriptionResolvers.length===1);
+ await launcher.click();
+ await launcher.click();
+ await page.waitForFunction(()=>window.subscriptionResolvers.length===2);
+ await page.evaluate(()=>{
+  window.subscriptionResolvers[0](()=>window.stoppedSubscriptions.push("old"));
+  window.subscriptionResolvers[1](()=>window.stoppedSubscriptions.push("current"));
+ });
+ await page.waitForFunction(()=>window.stoppedSubscriptions.includes("old"));
+ assert.deepEqual(await page.evaluate(()=>window.stoppedSubscriptions),["old"]);
+ await launcher.click();
+ assert.deepEqual(await page.evaluate(()=>window.stoppedSubscriptions),["old","current"]);
+});
