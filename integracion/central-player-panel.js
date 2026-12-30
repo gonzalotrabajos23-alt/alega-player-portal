@@ -48,7 +48,7 @@
       </section>`;
     const $ = selector => root.querySelector(selector);
     const launcher = $(".launcher"), panel = $(".panel"), select = $("select"), content = $(".content"), hint = $(".hint");
-    let stopRealtime = null, refreshTimer = null, loading = false;
+    let stopRealtime = null, refreshTimer = null, requestSeq = 0;
 
     const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -120,27 +120,33 @@
     }
 
     async function cargar() {
+      const requestId = ++requestSeq;
       const bridge = window.alegaCentralBridge;
+      const jugadorId = select.value;
       if (!bridge?.consultar) {
         content.innerHTML = '<div class="empty">Inicia sesión como preparador para consultar los registros.</div>';
         return;
       }
-      if (!select.value) {
+      if (!jugadorId) {
         content.innerHTML = '<div class="empty">Selecciona un jugador para ver sus tareas y registros.</div>';
         return;
       }
-      if (loading) return;
-      loading = true;
       hint.textContent = "Actualizando…";
       try {
-        const tareas = await bridge.consultar({ jugador_id: select.value });
+        const tareas = await bridge.consultar({ jugador_id: jugadorId });
+        // Una respuesta lenta no debe sobrescribir el jugador seleccionado ni
+        // volver a mostrar datos después de cerrar sesión o cerrar el panel.
+        if (requestId !== requestSeq || window.alegaCentralBridge !== bridge ||
+            select.value !== jugadorId || !panel.classList.contains("open")) return;
         tareas.sort((a,b) => String(b.fecha||"").localeCompare(String(a.fecha||"")));
         pintar(tareas);
         hint.textContent = tareas.length+" tarea(s) · solo lectura";
       } catch (error) {
+        if (requestId !== requestSeq || window.alegaCentralBridge !== bridge ||
+            select.value !== jugadorId || !panel.classList.contains("open")) return;
         content.innerHTML = '<div class="empty error">'+escape(error.message||"No se pudieron cargar los registros.")+'</div>';
         hint.textContent = "Error de consulta";
-      } finally { loading = false; }
+      }
     }
 
     function abrir() {
@@ -159,6 +165,7 @@
       });
     }
     function cerrar() {
+      requestSeq++;
       panel.classList.remove("open");
       launcher.setAttribute("aria-expanded","false");
       if (stopRealtime) { stopRealtime(); stopRealtime = null; }
