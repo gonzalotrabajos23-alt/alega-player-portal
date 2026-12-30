@@ -207,7 +207,7 @@ El cargador incorpora un panel flotante **Alega Player · Registros**. Tras inic
 
 ## Estado de las pruebas automatizadas
 
-CI superada en el commit `a1ecc64e7ebb750a6e7e641b7450ba353509b196` (run PR #375): **57 pruebas Node y 7 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
+CI superada en el commit `65b188ffea8385bf125cfec868d5d42183a9fe76` (run push #381): **62 pruebas Node y 7 pruebas de navegador Playwright con Chromium**. Incluye el caso de fallo de `signOut` y una comprobación de autenticación fail-closed cuando falta cualquiera de los adaptadores. Las pruebas automatizadas usan fixtures y clientes Supabase simulados. El run #381 incluye cinco comprobaciones estáticas nuevas de la migración SQL: SECURITY INVOKER, allowlist, validación de nulos, upsert atómico y permisos de ejecución. Por separado, se completó una prueba manual real con el HTML original y una ficha ficticia en Supabase, cubriendo asignación, acceso de jugador, registro y retorno al panel del preparador.
 
 Prueba de navegador del panel:
 
