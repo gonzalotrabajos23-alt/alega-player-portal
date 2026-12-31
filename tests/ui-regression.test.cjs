@@ -66,11 +66,13 @@ test("el conversor conserva el tempo de las prescripciones actuales", () => {
   assert.equal(legacy[0].series[0].tempo, "");
 });
 
-test("los filtros móviles clasifican todos los estados del registro", () => {
+test("los filtros móviles normalizan estados persistidos y no leen el texto visible", () => {
+  const normalizerStart = html.indexOf("function estadoFiltro(");
+  const normalizerEnd = html.indexOf("\\n", normalizerStart);
   const start = html.indexOf("const grupoEstadoMovil=");
   const end = html.indexOf("function pintar", start);
-  assert.ok(start >= 0 && end > start, "no se encontró el clasificador de estados móviles");
-  const grupoEstadoMovil = new Function(html.slice(start, end) + ";return grupoEstadoMovil;")();
+  assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart && start >= 0 && end > start, "no se encontraron los clasificadores");
+  const grupoEstadoMovil = new Function(html.slice(normalizerStart, normalizerEnd) + ";" + html.slice(start, end) + ";return grupoEstadoMovil;")();
   assert.equal(grupoEstadoMovil("pendiente"), "pend");
   assert.equal(grupoEstadoMovil("en curso"), "pend");
   assert.equal(grupoEstadoMovil("completado"), "hecha");
@@ -78,4 +80,8 @@ test("los filtros móviles clasifican todos los estados del registro", () => {
   assert.equal(grupoEstadoMovil("no realizado"), "no");
   assert.equal(grupoEstadoMovil("no_realizada"), "no");
   assert.equal(grupoEstadoMovil("cancelado"), "no");
+  assert.equal(grupoEstadoMovil("cancelada"), "no");
+  assert.match(html, /d\\.dataset\\.estado=tarea\\.cancelada\\?"cancelado":reg\\?\\.estado\\|\\|"pendiente"/);
+  assert.match(html, /d\\.dataset\\.fin=!tarea\\.cancelada&&cerrado\\(\\)/);
+  assert.doesNotMatch(html, /s\\.textContent\\.split\\(" · "\\)/);
 });
