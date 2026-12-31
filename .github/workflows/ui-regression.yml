@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/movil-seguimiento-integrado
+      - feature/player-mobile-polish
   pull_request:
     branches:
       - main
